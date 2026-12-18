@@ -718,6 +718,43 @@ function internetSpeedMbps() {
   return speed * INTERNET_SPEED_FACTORS_TO_MBPS[unit];
 }
 
+function formatInternetNumber(value, maximumFractionDigits = 3) {
+  if (!Number.isFinite(value)) return String(value);
+  if (value === 0) return "0";
+  const absolute = Math.abs(value);
+  if (absolute >= 1e15 || absolute < 1e-6) {
+    return value.toExponential(2)
+      .replace(/\.?0+e/, "e")
+      .replace(".", ",");
+  }
+  // Nilai di bawah 1 memakai angka signifikan agar hasil sangat kecil
+  // tidak tampil sebagai 0, misalnya 0,000125 MB/detik dari 1 Kbps.
+  if (absolute < 0.01 || (absolute < 1 && maximumFractionDigits >= 3)) {
+    return new Intl.NumberFormat("id-ID", {
+      maximumSignificantDigits: 3
+    }).format(value);
+  }
+  return new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits
+  }).format(value);
+}
+
+function formatInternetDays(value) {
+  if (!Number.isFinite(value)) return String(value);
+  if (value === 0) return "0";
+  const absolute = Math.abs(value);
+  if (absolute >= 1e15 || absolute < 1e-6) {
+    return formatInternetNumber(value, 1);
+  }
+  // Di bawah 0,1 hari, 1 desimal akan menjadi 0,0 dan menyesatkan.
+  if (absolute < 0.1) {
+    return new Intl.NumberFormat("id-ID", {
+      maximumSignificantDigits: 2
+    }).format(value);
+  }
+  return formatInternetNumber(value, 1);
+}
+
 function formatInternetDuration(totalSeconds) {
   const seconds = Math.abs(totalSeconds - Math.round(totalSeconds)) < 1e-9
     ? Math.round(totalSeconds)
@@ -727,11 +764,11 @@ function formatInternetDuration(totalSeconds) {
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainingSeconds = seconds % 60;
   const parts = [];
-  if (days) parts.push(`${formatConverterNumber(days)} hari`);
-  if (hours) parts.push(`${formatConverterNumber(hours)} jam`);
-  if (minutes) parts.push(`${formatConverterNumber(minutes)} menit`);
+  if (days) parts.push(`${formatInternetNumber(days)} hari`);
+  if (hours) parts.push(`${formatInternetNumber(hours)} jam`);
+  if (minutes) parts.push(`${formatInternetNumber(minutes)} menit`);
   if (remainingSeconds || parts.length === 0) {
-    parts.push(`${formatConverterNumber(remainingSeconds)} detik`);
+    parts.push(`${formatInternetNumber(remainingSeconds, 2)} detik`);
   }
   return parts.join(" ");
 }
@@ -759,8 +796,8 @@ function calculateInternet() {
       return;
     }
     showInternetResult(
-      `${formatConverterNumber(speed)} ${unit} = ${formatConverterNumber(megabytesPerSecond)} MB/detik`,
-      `${formatConverterNumber(mbps)} Mbps ÷ 8 = ${formatConverterNumber(megabytesPerSecond)} MB/detik`);
+      `${formatInternetNumber(speed)} ${unit} = ${formatInternetNumber(megabytesPerSecond)} MB/detik`,
+      `${formatInternetNumber(mbps)} Mbps ÷ 8 = ${formatInternetNumber(megabytesPerSecond)} MB/detik`);
     return;
   }
 
@@ -778,8 +815,8 @@ function calculateInternet() {
       return;
     }
     showInternetResult(
-      `Download ${formatConverterNumber(fileSize)} ${fileUnit} pada ${formatConverterNumber(speed)} ${speedUnit} ≈ ${formatInternetDuration(seconds)}`,
-      `${formatConverterNumber(fileMegabytes)} MB × 8 ÷ ${formatConverterNumber(mbps)} Mbps = ${formatConverterNumber(seconds)} detik`);
+      `Download ${formatInternetNumber(fileSize)} ${fileUnit} pada ${formatInternetNumber(speed)} ${speedUnit} ≈ ${formatInternetDuration(seconds)}`,
+      `${formatInternetNumber(fileMegabytes)} MB × 8 ÷ ${formatInternetNumber(mbps)} Mbps = ${formatInternetNumber(seconds)} detik`);
     return;
   }
 
@@ -796,8 +833,8 @@ function calculateInternet() {
       return;
     }
     showInternetResult(
-      `${formatConverterNumber(speed)} ${speedUnit} dibagi ${formatConverterNumber(people)} orang/HP ≈ ${formatConverterNumber(perPersonMbps)} Mbps/orang (${formatConverterNumber(perPersonMegabytes)} MB/detik/orang)`,
-      `${formatConverterNumber(mbps)} Mbps ÷ ${formatConverterNumber(people)} = ${formatConverterNumber(perPersonMbps)} Mbps/orang; ÷ 8 = ${formatConverterNumber(perPersonMegabytes)} MB/detik/orang`);
+      `${formatInternetNumber(speed)} ${speedUnit} dibagi ${formatInternetNumber(people)} orang/HP ≈ ${formatInternetNumber(perPersonMbps)} Mbps/orang (${formatInternetNumber(perPersonMegabytes)} MB/detik/orang)`,
+      `${formatInternetNumber(mbps)} Mbps ÷ ${formatInternetNumber(people)} = ${formatInternetNumber(perPersonMbps)} Mbps/orang; ÷ 8 = ${formatInternetNumber(perPersonMegabytes)} MB/detik/orang`);
     return;
   }
 
@@ -817,11 +854,11 @@ function calculateInternet() {
     const quotaText = totalQuota === null
       ? ""
       : hoursPerDay === 0
-        ? ` Kuota ${formatConverterNumber(totalQuota)} GB tidak berkurang dari pemakaian ini karena jam per hari 0.`
-        : ` Kuota ${formatConverterNumber(totalQuota)} GB habis dalam ≈ ${formatConverterNumber(days)} hari.`;
+        ? ` Kuota ${formatInternetNumber(totalQuota)} GB tidak berkurang dari pemakaian ini karena jam per hari 0.`
+        : ` Kuota ${formatInternetNumber(totalQuota)} GB habis dalam ≈ ${formatInternetDays(days)} hari.`;
     showInternetResult(
-      `${preset} selama ${formatConverterNumber(hoursPerDay)} jam/hari ≈ ${formatConverterNumber(gigabytesPerDay)} GB/hari.${quotaText}`,
-      `${formatConverterNumber(usageSpeed)} Mbps × 3.600 × ${formatConverterNumber(hoursPerDay)} jam ÷ 8 ÷ 1.000 = ${formatConverterNumber(gigabytesPerDay)} GB/hari`);
+      `${preset} selama ${formatInternetNumber(hoursPerDay)} jam/hari ≈ ${formatInternetNumber(gigabytesPerDay)} GB/hari.${quotaText}`,
+      `${formatInternetNumber(usageSpeed)} Mbps × 3.600 × ${formatInternetNumber(hoursPerDay)} jam ÷ 8 ÷ 1.000 = ${formatInternetNumber(gigabytesPerDay)} GB/hari`);
     return;
   }
 
@@ -833,8 +870,8 @@ function calculateInternet() {
     return;
   }
   showInternetResult(
-    `Kuota ${formatConverterNumber(totalQuota)} GB dengan pemakaian ${formatConverterNumber(dailyQuota)} GB/hari habis dalam ≈ ${formatConverterNumber(days)} hari (${formatInternetDuration(days * 86400)})`,
-    `${formatConverterNumber(totalQuota)} GB ÷ ${formatConverterNumber(dailyQuota)} GB/hari = ${formatConverterNumber(days)} hari`);
+    `Kuota ${formatInternetNumber(totalQuota)} GB dengan pemakaian ${formatInternetNumber(dailyQuota)} GB/hari habis dalam ≈ ${formatInternetDays(days)} hari (${formatInternetDuration(days * 86400)})`,
+    `${formatInternetNumber(totalQuota)} GB ÷ ${formatInternetNumber(dailyQuota)} GB/hari = ${formatInternetDays(days)} hari`);
 }
 
 function renderDiscountCalculator() {

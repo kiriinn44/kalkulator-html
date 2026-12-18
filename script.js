@@ -7,62 +7,190 @@ const collapseSidebarButton = document.getElementById("collapseSidebar");
 const expandSidebarButton = document.getElementById("expandSidebar");
 const appShell = document.getElementById("appShell");
 
-const LENGTH_UNITS = [
-  "Kilometer (km)", "Hektometer (hm)", "Dekameter (dam)", "Meter (m)",
-  "Desimeter (dm)", "Centimeter (cm)", "Milimeter (mm)", "Mikrometer (µm)",
-  "Nanometer (nm)", "Inci / Inch (in)", "Kaki / Feet (ft)", "Yard (yd)",
-  "Mil / Mile (mi)", "Mil Laut / Nautical Mile"
-];
-const MASS_UNITS = [
-  "Ton", "Kwintal", "Kilogram (kg)", "Hektogram / Ons (hg)", "Dekagram (dag)",
-  "Gram (g)", "Desigram (dg)", "Centigram (cg)", "Miligram (mg)",
-  "Mikrogram (µg)", "Pon / Pound (lb)", "Ounce (oz)", "Karats"
-];
 const TEMPERATURE_UNITS = ["Celcius (°C)", "Fahrenheit (°F)", "Reamur (°R)", "Kelvin (K)"];
-const TIME_UNITS = ["Milidetik (ms)", "Detik (s)", "Menit (m)", "Jam (h)", "Hari", "Minggu", "Bulan", "Tahun"];
 const CURRENCIES = ["IDR", "USD", "MYR", "SAR", "JPY", "EUR", "SGD"];
 
-const lengthFactorsToMeter = {
-  "Kilometer (km)": 1000,
-  "Hektometer (hm)": 100,
-  "Dekameter (dam)": 10,
-  "Meter (m)": 1,
-  "Desimeter (dm)": 0.1,
-  "Centimeter (cm)": 0.01,
-  "Milimeter (mm)": 0.001,
-  "Mikrometer (µm)": 0.000001,
-  "Nanometer (nm)": 0.000000001,
-  "Inci / Inch (in)": 0.0254,
-  "Kaki / Feet (ft)": 0.3048,
-  "Yard (yd)": 0.9144,
-  "Mil / Mile (mi)": 1609.34,
-  "Mil Laut / Nautical Mile": 1852
+// Semua kategori di bawah memakai patokan dasar yang sama:
+// hasil = nilai × faktor satuan asal ÷ faktor satuan tujuan.
+const FACTOR_CONVERTERS = {
+  "Satuan Panjang": {
+    description: `
+      <p>Urutan satuan metrik: <strong>km - hm - dam - m - dm - cm - mm</strong></p>
+      <p>Setiap turun satu tangga dikali 10. Setiap naik satu tangga dibagi 10.</p>`,
+    baseUnit: "meter",
+    buttonLabel: "Konversi",
+    defaultFrom: "Kilometer (km)",
+    defaultTo: "Kilometer (km)",
+    factors: {
+      "Kilometer (km)": 1000,
+      "Hektometer (hm)": 100,
+      "Dekameter (dam)": 10,
+      "Meter (m)": 1,
+      "Desimeter (dm)": 0.1,
+      "Centimeter (cm)": 0.01,
+      "Milimeter (mm)": 0.001,
+      "Mikrometer (µm)": 0.000001,
+      "Nanometer (nm)": 0.000000001,
+      "Inci / Inch (in)": 0.0254,
+      "Kaki / Feet (ft)": 0.3048,
+      "Yard (yd)": 0.9144,
+      "Mil / Mile (mi)": 1609.344,
+      "Mil Laut / Nautical Mile": 1852
+    }
+  },
+  "Satuan Massa / Berat": {
+    description: `
+      <p>Urutan satuan metrik: <strong>kg - hg - dag - g - dg - cg - mg</strong></p>
+      <p>Konversi tambahan: 1 Ton = 1.000 kg. 1 Kwintal = 100 kg. 1 Ons = 100 g.</p>`,
+    baseUnit: "gram",
+    buttonLabel: "Konversi Massa",
+    defaultFrom: "Ton",
+    defaultTo: "Ton",
+    factors: {
+      "Ton": 1000000,
+      "Kwintal": 100000,
+      "Kilogram (kg)": 1000,
+      "Hektogram / Ons (hg)": 100,
+      "Dekagram (dag)": 10,
+      "Gram (g)": 1,
+      "Desigram (dg)": 0.1,
+      "Centigram (cg)": 0.01,
+      "Miligram (mg)": 0.001,
+      "Mikrogram (µg)": 0.000001,
+      "Pon / Pound (lb)": 453.59237,
+      "Ounce (oz)": 28.349523125,
+      "Karats": 0.2
+    }
+  },
+  "Satuan Waktu": {
+    description: `
+      <p>Urutan satuan waktu: <strong>1 Hari = 24 Jam, 1 Jam = 60 Menit, 1 Menit = 60 Detik</strong></p>
+      <p>Untuk Bulan dan Tahun, digunakan patokan: 1 Bulan = 30 Hari, 1 Tahun = 365 Hari. Karena ini perkiraan, 12 Bulan = 360 Hari, jadi tidak persis sama dengan 1 Tahun.</p>`,
+    baseUnit: "detik",
+    buttonLabel: "Konversi Waktu",
+    defaultFrom: "Milidetik (ms)",
+    defaultTo: "Milidetik (ms)",
+    factors: {
+      "Milidetik (ms)": 0.001,
+      "Detik (s)": 1,
+      "Menit (m)": 60,
+      "Jam (h)": 3600,
+      "Hari": 86400,
+      "Minggu": 604800,
+      "Bulan": 2592000,
+      "Semester": 15552000,
+      "Tahun": 31536000,
+      "Windu": 252288000,
+      "Dasawarsa": 315360000,
+      "Abad": 3153600000,
+      "Milenium": 31536000000
+    }
+  },
+  "Satuan Volume": {
+    description: `
+      <p>Patokan dasarnya mililiter: <strong>1 Liter = 1.000 ml</strong> dan <strong>1 m³ = 1.000 Liter</strong>.</p>
+      <p>Gelas (250 ml), Sendok Makan (15 ml), dan Sendok Teh (5 ml) adalah patokan dapur yang dipakai aplikasi.</p>`,
+    baseUnit: "mililiter",
+    buttonLabel: "Konversi Volume",
+    defaultFrom: "Liter (L)",
+    defaultTo: "Mililiter (ml)",
+    factors: {
+      "Mililiter (ml)": 1,
+      "Liter (L)": 1000,
+      "Meter Kubik (m³)": 1000000,
+      "Centimeter Kubik (cm³)": 1,
+      "Galon (US)": 3785.411784,
+      "Gelas (250 ml)": 250,
+      "Sendok Makan (15 ml)": 15,
+      "Sendok Teh (5 ml)": 5
+    }
+  },
+  "Satuan Luas": {
+    description: `
+      <p>Patokan dasarnya meter persegi: <strong>1 Hektar = 10.000 m²</strong> dan <strong>1 Are = 100 m²</strong>.</p>
+      <p>Ru/Bata dan Ubin memakai standar lokal aplikasi: <strong>1 Ru/Ubin = 14,0625 m²</strong>.</p>`,
+    baseUnit: "meter persegi",
+    buttonLabel: "Konversi Luas",
+    defaultFrom: "Hektar (ha)",
+    defaultTo: "Meter Persegi (m²)",
+    factors: {
+      "Meter Persegi (m²)": 1,
+      "Centimeter Persegi (cm²)": 0.0001,
+      "Kilometer Persegi (km²)": 1000000,
+      "Hektar (ha)": 10000,
+      "Are (a)": 100,
+      "Ru / Bata (Jatim)": 14.0625,
+      "Ubin (Jatim)": 14.0625
+    }
+  },
+  "Satuan Kecepatan": {
+    description: `
+      <p>Patokan dasarnya meter/detik. Contoh: <strong>60 km/jam = 16,67 m/detik</strong>.</p>
+      <p>1 mph = 1,609344 km/jam dan 1 Knot = 1 mil laut/jam.</p>`,
+    baseUnit: "meter/detik",
+    buttonLabel: "Konversi Kecepatan",
+    defaultFrom: "Kilometer / Jam (km/jam)",
+    defaultTo: "Meter / Detik (m/detik)",
+    factors: {
+      "Kilometer / Jam (km/jam)": 1000 / 3600,
+      "Meter / Detik (m/detik)": 1,
+      "Mil / Jam (mph)": 0.44704,
+      "Knot": 1852 / 3600,
+      "Kaki / Detik (ft/s)": 0.3048
+    }
+  },
+  "Satuan Kuota": {
+    description: `
+      <p>Kuota dihitung dengan Byte, sedangkan kecepatan internet memakai Bit: <strong>1 Byte = 8 Bit</strong>.</p>
+      <p>KB, MB, GB, TB, dan PB memakai patokan desimal (1 GB = 1.000 MB). KiB, MiB, GiB, dan TiB memakai patokan biner (1 GiB = 1.024 MiB).</p>`,
+    baseUnit: "Byte",
+    buttonLabel: "Konversi Kuota",
+    defaultFrom: "Megabyte (MB)",
+    defaultTo: "Gigabyte (GB)",
+    factors: {
+      "Bit (b)": 0.125,
+      "Byte (B)": 1,
+      "Kilobyte (KB)": 1000,
+      "Megabyte (MB)": 1000000,
+      "Gigabyte (GB)": 1000000000,
+      "Terabyte (TB)": 1000000000000,
+      "Petabyte (PB)": 1000000000000000,
+      "Kibibyte (KiB)": 1024,
+      "Mebibyte (MiB)": 1048576,
+      "Gibibyte (GiB)": 1073741824,
+      "Tebibyte (TiB)": 1099511627776
+    }
+  },
+  "Satuan Jumlah": {
+    description: `
+      <p>Patokan dasarnya buah: <strong>1 Lusin = 12 Buah</strong>, <strong>1 Kodi = 20 Buah</strong>, dan <strong>1 Gross = 144 Buah</strong>.</p>
+      <p>1 Rim (Kertas) = 500 lembar.</p>`,
+    baseUnit: "buah",
+    buttonLabel: "Konversi Jumlah",
+    defaultFrom: "Buah",
+    defaultTo: "Lusin",
+    factors: {
+      "Buah": 1,
+      "Pasang": 2,
+      "Lusin": 12,
+      "Kodi": 20,
+      "Gross": 144,
+      "Rim (Kertas)": 500
+    }
+  }
 };
-const massFactorsToGram = {
-  "Ton": 1000000,
-  "Kwintal": 100000,
-  "Kilogram (kg)": 1000,
-  "Hektogram / Ons (hg)": 100,
-  "Dekagram (dag)": 10,
-  "Gram (g)": 1,
-  "Desigram (dg)": 0.1,
-  "Centigram (cg)": 0.01,
-  "Miligram (mg)": 0.001,
-  "Mikrogram (µg)": 0.000001,
-  "Pon / Pound (lb)": 453.592,
-  "Ounce (oz)": 28.3495,
-  "Karats": 0.2
-};
-const timeFactorsToSecond = {
-  "Milidetik (ms)": 0.001,
-  "Detik (s)": 1,
-  "Menit (m)": 60,
-  "Jam (h)": 3600,
-  "Hari": 86400,
-  "Minggu": 604800,
-  "Bulan": 2592000,
-  "Tahun": 31536000
-};
+
+const CONVERTER_TYPES = [
+  "Satuan Panjang",
+  "Satuan Massa / Berat",
+  "Satuan Suhu",
+  "Satuan Waktu",
+  "Satuan Volume",
+  "Satuan Luas",
+  "Satuan Kecepatan",
+  "Satuan Kuota",
+  "Satuan Jumlah"
+];
 
 let activePage = "Beranda";
 let activeGradeTab = "average";
@@ -138,6 +266,20 @@ function formatGrouped(value, digits = 0) {
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
+  }).format(value);
+}
+
+function formatConverterNumber(value) {
+  if (!Number.isFinite(value)) return String(value);
+  if (value === 0) return "0";
+  const absolute = Math.abs(value);
+  if (absolute >= 1e15 || absolute < 1e-6) {
+    return value.toExponential(6)
+      .replace(/\.?0+e/, "e")
+      .replace(".", ",");
+  }
+  return new Intl.NumberFormat("id-ID", {
+    maximumSignificantDigits: 10
   }).format(value);
 }
 
@@ -289,8 +431,8 @@ function updateGeometry() {
 function renderUnitConverter() {
   pageContainer.innerHTML = `
     <h1 class="page-title">Konverter Satuan</h1>
-    <p class="page-intro">Konversi satuan panjang, massa, suhu, dan waktu dengan cepat dan akurat.</p>
-    ${selectInput("converterType", "Pilih Konverter", ["Satuan Panjang", "Satuan Massa / Berat", "Satuan Suhu", "Satuan Waktu"], "Satuan Panjang")}
+    <p class="page-intro">Konversi satuan panjang, massa, suhu, waktu, volume, luas, kecepatan, kuota, dan jumlah dengan cepat dan akurat.</p>
+    ${selectInput("converterType", "Pilih Konverter", CONVERTER_TYPES, "Satuan Panjang")}
     <section class="panel" id="converterPanel"></section>`;
   renderConverterFields();
 }
@@ -298,31 +440,8 @@ function renderUnitConverter() {
 function renderConverterFields() {
   const type = document.getElementById("converterType").value;
   const panel = document.getElementById("converterPanel");
-  if (type === "Satuan Panjang") {
-    panel.innerHTML = `
-      <h2>Satuan Panjang</h2>
-      <p>Urutan satuan metrik: <strong>km - hm - dam - m - dm - cm - mm</strong></p>
-      <p>Setiap turun satu tangga dikali 10. Setiap naik satu tangga dibagi 10.</p>
-      ${numberInput("lengthValue", "Nilai", 1, { min: 0 })}
-      <div class="field-grid">
-        ${selectInput("lengthFrom", "Dari", LENGTH_UNITS, LENGTH_UNITS[0])}
-        ${selectInput("lengthTo", "Ke", LENGTH_UNITS, LENGTH_UNITS[0])}
-      </div>
-      <button class="primary-button" type="button" data-action="convert-length">Konversi</button>
-      ${resultBox("unitResult")}`;
-  } else if (type === "Satuan Massa / Berat") {
-    panel.innerHTML = `
-      <h2>Satuan Massa / Berat</h2>
-      <p>Urutan satuan metrik: <strong>kg - hg - dag - g - dg - cg - mg</strong></p>
-      <p>Konversi tambahan: 1 Ton = 1.000 kg. 1 Kwintal = 100 kg. 1 Ons = 100 g.</p>
-      ${numberInput("massValue", "Nilai", 1, { min: 0 })}
-      <div class="field-grid">
-        ${selectInput("massFrom", "Dari", MASS_UNITS, MASS_UNITS[0])}
-        ${selectInput("massTo", "Ke", MASS_UNITS, MASS_UNITS[0])}
-      </div>
-      <button class="primary-button" type="button" data-action="convert-mass">Konversi Massa</button>
-      ${resultBox("unitResult")}`;
-  } else if (type === "Satuan Suhu") {
+
+  if (type === "Satuan Suhu") {
     panel.innerHTML = `
       <h2>Satuan Suhu</h2>
       <p>Satuan suhu yang umum digunakan: <strong>Celcius (°C), Fahrenheit (°F), Reamur (°R), Kelvin (K)</strong></p>
@@ -335,35 +454,44 @@ function renderConverterFields() {
       </div>
       <button class="primary-button" type="button" data-action="convert-temperature">Konversi Suhu</button>
       ${resultBox("unitResult")}`;
-  } else {
-    panel.innerHTML = `
-      <h2>Satuan Waktu</h2>
-      <p>Urutan satuan waktu: <strong>1 Hari = 24 Jam, 1 Jam = 60 Menit, 1 Menit = 60 Detik</strong></p>
-      <p>Untuk Bulan dan Tahun, digunakan patokan: 1 Bulan = 30 Hari, 1 Tahun = 365 Hari.</p>
-      ${numberInput("timeValue", "Nilai", 1, { min: 0 })}
-      <div class="field-grid">
-        ${selectInput("timeFrom", "Dari", TIME_UNITS, TIME_UNITS[0])}
-        ${selectInput("timeTo", "Ke", TIME_UNITS, TIME_UNITS[0])}
-      </div>
-      <button class="primary-button" type="button" data-action="convert-time">Konversi Waktu</button>
-      ${resultBox("unitResult")}`;
+    return;
   }
+
+  const converter = FACTOR_CONVERTERS[type];
+  const units = Object.keys(converter.factors);
+  panel.innerHTML = `
+    <h2>${type}</h2>
+    ${converter.description}
+    ${numberInput("converterValue", "Nilai", 1, { min: 0 })}
+    <div class="field-grid">
+      ${selectInput("converterFrom", "Dari", units, converter.defaultFrom)}
+      ${selectInput("converterTo", "Ke", units, converter.defaultTo)}
+    </div>
+    <button class="primary-button" type="button" data-action="convert-factor" data-converter="${type}">${converter.buttonLabel}</button>
+    ${resultBox("unitResult")}`;
 }
 
-function convertLength() {
-  const value = currentNumber("lengthValue");
-  const from = document.getElementById("lengthFrom").value;
-  const to = document.getElementById("lengthTo").value;
-  const answer = value * lengthFactorsToMeter[from] / lengthFactorsToMeter[to];
-  showResult("unitResult", "success", `${value} ${from} = ${answer} ${to}<p class="caption">Penjelasan: ${value} ${from} diubah dulu ke meter, lalu diubah ke ${to}.</p>`);
-}
+function convertFactor(type) {
+  const converter = FACTOR_CONVERTERS[type];
+  const rawValue = document.getElementById("converterValue").value.trim();
+  const value = Number(rawValue);
+  const from = document.getElementById("converterFrom").value;
+  const to = document.getElementById("converterTo").value;
 
-function convertMass() {
-  const value = currentNumber("massValue");
-  const from = document.getElementById("massFrom").value;
-  const to = document.getElementById("massTo").value;
-  const answer = value * massFactorsToGram[from] / massFactorsToGram[to];
-  showResult("unitResult", "success", `${value} ${from} = ${answer} ${to}`);
+  if (!converter || rawValue === "" || !Number.isFinite(value) || value < 0) {
+    showResult("unitResult", "error", "Isi nilai yang valid dan tidak negatif bro.");
+    return;
+  }
+
+  const answer = value * converter.factors[from] / converter.factors[to];
+  if (!Number.isFinite(answer)) {
+    showResult("unitResult", "error", "Hasilnya terlalu besar untuk ditampilkan bro. Coba nilai yang lebih kecil.");
+    return;
+  }
+
+  showResult("unitResult", "success", `
+    <strong>${formatConverterNumber(value)} ${from} = ${formatConverterNumber(answer)} ${to}</strong>
+    <p class="caption">Penjelasan: ${formatConverterNumber(value)} ${from} diubah dulu ke ${converter.baseUnit}, lalu diubah ke ${to}.</p>`);
 }
 
 function toCelsius(value, unit) {
@@ -390,14 +518,6 @@ function convertTemperature() {
   const belowAbsoluteZero = to === "Kelvin (K)" && answer < 0;
   showResult("unitResult", belowAbsoluteZero ? "warning" : "success",
     `${value} ${from} = ${formatFixed(answer, 2)} ${to}${belowAbsoluteZero ? "<p>Perhatian: Suhu Kelvin tidak bisa di bawah 0 K (nol mutlak).</p>" : ""}`);
-}
-
-function convertTime() {
-  const value = currentNumber("timeValue");
-  const from = document.getElementById("timeFrom").value;
-  const to = document.getElementById("timeTo").value;
-  const answer = value * timeFactorsToSecond[from] / timeFactorsToSecond[to];
-  showResult("unitResult", "success", `${value} ${from} = ${answer} ${to}`);
 }
 
 function renderCurrencyConverter() {
@@ -664,10 +784,8 @@ pageContainer.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]");
   if (action) {
     if (action.dataset.action === "calculate-arithmetic") calculateArithmetic();
-    else if (action.dataset.action === "convert-length") convertLength();
-    else if (action.dataset.action === "convert-mass") convertMass();
+    else if (action.dataset.action === "convert-factor") convertFactor(action.dataset.converter);
     else if (action.dataset.action === "convert-temperature") convertTemperature();
-    else if (action.dataset.action === "convert-time") convertTime();
     else if (action.dataset.action === "convert-currency") convertCurrency(action);
     else if (action.dataset.action === "calculate-average") calculateAverage();
     else if (action.dataset.action === "calculate-target") calculateTarget();

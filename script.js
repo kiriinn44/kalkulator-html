@@ -199,6 +199,7 @@ const CONVERTER_TYPES = [
 
 let activePage = "Beranda";
 let activeGradeTab = "average";
+let activeInternetMode = "Kecepatan Internet ke MB/detik";
 
 function optionList(values, selected) {
   return values.map((value) => `<option value="${value}"${value === selected ? " selected" : ""}>${value}</option>`).join("");
@@ -592,6 +593,250 @@ async function convertCurrency(button) {
   }
 }
 
+const INTERNET_MODES = [
+  "Kecepatan Internet ke MB/detik",
+  "Waktu Download File",
+  "Bagi WiFi",
+  "Kuota Nonton/Zoom/Game",
+  "Kuota Habis Berapa Hari"
+];
+
+// Semua kecepatan dihitung lewat Mbps dan semua ukuran file/kuota lewat
+// MB/GB desimal, sama seperti patokan ISP/operator dan Satuan Kuota.
+const INTERNET_SPEED_FACTORS_TO_MBPS = {
+  "Kilobit/detik (Kbps)": 0.001,
+  "Megabit/detik (Mbps)": 1,
+  "Gigabit/detik (Gbps)": 1000
+};
+
+const INTERNET_FILE_FACTORS_TO_MB = {
+  "Kilobyte (KB, desimal)": 0.001,
+  "Megabyte (MB, desimal)": 1,
+  "Gigabyte (GB, desimal)": 1000,
+  "Terabyte (TB, desimal)": 1000000
+};
+
+const INTERNET_USAGE_PRESETS = {
+  "Nonton 480p (~1,5 Mbps)": 1.5,
+  "Nonton 720p (~2,5 Mbps)": 2.5,
+  "Nonton 1080p (~5 Mbps)": 5,
+  "Zoom (~2 Mbps)": 2,
+  "Game online (~0,5 Mbps)": 0.5,
+  "Lainnya / manual": null
+};
+
+function renderInternet() {
+  pageContainer.innerHTML = `
+    <h1 class="page-title">🌐 Internet &amp; Kuota</h1>
+    <p class="page-intro">Hitung kecepatan asli, waktu download, bagi WiFi, dan kuota habis berapa hari.</p>
+    ${selectInput("internetMode", "Pilih Hitungan Internet", INTERNET_MODES, activeInternetMode)}
+    <section class="panel" id="internetPanel"></section>`;
+  renderInternetFields();
+}
+
+function internetNote(extra = "") {
+  return `<p class="caption">Catatan: MB/GB di halaman ini desimal (1 GB = 1.000 MB), mengikuti patokan ISP/operator. Ukuran file di Windows kadang sebenarnya GiB walaupun labelnya GB, jadi hasil bisa sedikit berbeda. ${extra}</p>`;
+}
+
+function renderInternetFields() {
+  const mode = document.getElementById("internetMode").value;
+  const panel = document.getElementById("internetPanel");
+  activeInternetMode = mode;
+  const speedUnits = Object.keys(INTERNET_SPEED_FACTORS_TO_MBPS);
+  const fileUnits = Object.keys(INTERNET_FILE_FACTORS_TO_MB);
+  let fields = "";
+  let description = "";
+  let note = "";
+
+  // Default contoh sengaja diisi ulang tiap mode agar angka mode sebelumnya
+  // tidak terbawa ke label yang artinya berbeda.
+  if (mode === "Kecepatan Internet ke MB/detik") {
+    description = "Kecepatan internet ditulis dalam bit/detik, sedangkan kecepatan download file biasanya MB/detik. Karena 1 Byte = 8 Bit, Mbps dibagi 8.";
+    fields = `<div class="field-grid">
+      ${numberInput("internetSpeed", "Kecepatan Internet", 100, { min: 0 })}
+      ${selectInput("internetSpeedUnit", "Satuan Kecepatan", speedUnits, "Megabit/detik (Mbps)")}
+    </div>`;
+    note = internetNote("Hasilnya kecepatan maksimum ideal; kecepatan asli bisa lebih rendah.");
+  } else if (mode === "Waktu Download File") {
+    description = "Perkirakan lama download dari ukuran file dan kecepatan internet.";
+    fields = `<div class="field-grid">
+      ${numberInput("internetFileSize", "Ukuran File", 1500, { min: 0 })}
+      ${selectInput("internetFileUnit", "Satuan File", fileUnits, "Megabyte (MB, desimal)")}
+      ${numberInput("internetSpeed", "Kecepatan Internet", 100, { min: 0 })}
+      ${selectInput("internetSpeedUnit", "Satuan Kecepatan", speedUnits, "Megabit/detik (Mbps)")}
+    </div>`;
+    note = internetNote("Ini waktu minimum ideal bila kecepatan penuh dan stabil; server, WiFi, dan overhead bisa membuat download lebih lama.");
+  } else if (mode === "Bagi WiFi") {
+    description = "Perkirakan jatah kecepatan tiap orang/HP bila semua memakai WiFi bersamaan.";
+    fields = `<div class="field-grid">
+      ${numberInput("internetSpeed", "Total Kecepatan WiFi", 100, { min: 0 })}
+      ${selectInput("internetSpeedUnit", "Satuan Kecepatan", speedUnits, "Megabit/detik (Mbps)")}
+      ${numberInput("internetPeople", "Jumlah Orang/HP", 5, { min: 1, step: 1 })}
+    </div>`;
+    note = internetNote("Contoh WiFi rumah di Situbondo 100 Mbps dibagi 5 HP. Hasilnya perkiraan terbagi rata; pemakaian asli tiap HP bisa berbeda.");
+  } else if (mode === "Kuota Nonton/Zoom/Game") {
+    description = "Pilih preset kualitas atau isi kecepatan manual, lalu masukkan lama pemakaian per hari.";
+    fields = `<div class="field-grid">
+      ${selectInput("internetPreset", "Preset Pemakaian", Object.keys(INTERNET_USAGE_PRESETS), "Nonton 720p (~2,5 Mbps)")}
+      ${numberInput("internetUsageSpeed", "Kecepatan Pemakaian (Mbps)", 2.5, { min: 0 })}
+      ${numberInput("internetHoursPerDay", "Nonton/Pakai Berapa Jam per Hari?", 2, { min: 0 })}
+      ${numberInput("internetTotalQuota", "Total Kuota (GB, desimal) — opsional", "", { min: 0 })}
+    </div>`;
+    note = internetNote("Preset adalah patokan perkiraan; kualitas adaptif, codec, dan upload Zoom bisa mengubah pemakaian asli. Kosongkan total kuota bila hanya ingin tahu pemakaian per hari.");
+  } else {
+    description = "Hitung berapa hari kuota bertahan dari pemakaian rata-rata per hari.";
+    fields = `<div class="field-grid">
+      ${numberInput("internetTotalQuota", "Total Kuota (GB, desimal)", 10, { min: 0 })}
+      ${numberInput("internetDailyQuota", "Pemakaian per Hari (GB, desimal)", 1.5, { min: 0 })}
+    </div>`;
+    note = internetNote("Hasilnya perkiraan bila pemakaian tiap hari sama.");
+  }
+
+  panel.innerHTML = `
+    <h2>${mode}</h2>
+    <p>${description}</p>
+    ${fields}
+    <button class="primary-button" type="button" data-action="calculate-internet">Hitung Internet</button>
+    ${resultBox("internetResult")}
+    ${note}`;
+}
+
+function internetNumber(id, { optional = false, positive = false, integer = false } = {}) {
+  const rawValue = String(document.getElementById(id).value).trim();
+  if (rawValue === "") return optional ? null : Number.NaN;
+  const value = Number(rawValue);
+  if (!Number.isFinite(value) || value < 0 || (positive && value === 0) ||
+      (integer && !Number.isInteger(value))) {
+    return Number.NaN;
+  }
+  return value;
+}
+
+function internetSpeedMbps() {
+  const speed = internetNumber("internetSpeed");
+  const unit = document.getElementById("internetSpeedUnit").value;
+  return speed * INTERNET_SPEED_FACTORS_TO_MBPS[unit];
+}
+
+function formatInternetDuration(totalSeconds) {
+  const seconds = Math.abs(totalSeconds - Math.round(totalSeconds)) < 1e-9
+    ? Math.round(totalSeconds)
+    : totalSeconds;
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+  const parts = [];
+  if (days) parts.push(`${formatConverterNumber(days)} hari`);
+  if (hours) parts.push(`${formatConverterNumber(hours)} jam`);
+  if (minutes) parts.push(`${formatConverterNumber(minutes)} menit`);
+  if (remainingSeconds || parts.length === 0) {
+    parts.push(`${formatConverterNumber(remainingSeconds)} detik`);
+  }
+  return parts.join(" ");
+}
+
+function showInternetError(message) {
+  showResult("internetResult", "error", message);
+}
+
+function showInternetResult(main, formula) {
+  showResult("internetResult", "success", `
+    <strong>${main}</strong>
+    <p class="caption">Rumus: ${formula}</p>`);
+}
+
+function calculateInternet() {
+  const mode = document.getElementById("internetMode").value;
+
+  if (mode === "Kecepatan Internet ke MB/detik") {
+    const speed = internetNumber("internetSpeed");
+    const unit = document.getElementById("internetSpeedUnit").value;
+    const mbps = internetSpeedMbps();
+    const megabytesPerSecond = mbps / 8;
+    if (!Number.isFinite(speed) || !Number.isFinite(megabytesPerSecond)) {
+      showInternetError("Isi kecepatan yang valid dan tidak negatif bro.");
+      return;
+    }
+    showInternetResult(
+      `${formatConverterNumber(speed)} ${unit} = ${formatConverterNumber(megabytesPerSecond)} MB/detik`,
+      `${formatConverterNumber(mbps)} Mbps ÷ 8 = ${formatConverterNumber(megabytesPerSecond)} MB/detik`);
+    return;
+  }
+
+  if (mode === "Waktu Download File") {
+    const fileSize = internetNumber("internetFileSize");
+    const fileUnit = document.getElementById("internetFileUnit").value;
+    const speed = internetNumber("internetSpeed", { positive: true });
+    const speedUnit = document.getElementById("internetSpeedUnit").value;
+    const fileMegabytes = fileSize * INTERNET_FILE_FACTORS_TO_MB[fileUnit];
+    const mbps = internetSpeedMbps();
+    const seconds = fileMegabytes * 8 / mbps;
+    if (!Number.isFinite(fileSize) || !Number.isFinite(speed) ||
+        !Number.isFinite(fileMegabytes) || !Number.isFinite(seconds)) {
+      showInternetError("Isi ukuran file tidak negatif dan kecepatan lebih dari 0 bro.");
+      return;
+    }
+    showInternetResult(
+      `Download ${formatConverterNumber(fileSize)} ${fileUnit} pada ${formatConverterNumber(speed)} ${speedUnit} ≈ ${formatInternetDuration(seconds)}`,
+      `${formatConverterNumber(fileMegabytes)} MB × 8 ÷ ${formatConverterNumber(mbps)} Mbps = ${formatConverterNumber(seconds)} detik`);
+    return;
+  }
+
+  if (mode === "Bagi WiFi") {
+    const speed = internetNumber("internetSpeed");
+    const speedUnit = document.getElementById("internetSpeedUnit").value;
+    const people = internetNumber("internetPeople", { positive: true, integer: true });
+    const mbps = internetSpeedMbps();
+    const perPersonMbps = mbps / people;
+    const perPersonMegabytes = perPersonMbps / 8;
+    if (!Number.isFinite(speed) || !Number.isFinite(people) ||
+        !Number.isFinite(perPersonMbps) || !Number.isFinite(perPersonMegabytes)) {
+      showInternetError("Isi kecepatan tidak negatif dan jumlah orang/HP bilangan bulat lebih dari 0 bro.");
+      return;
+    }
+    showInternetResult(
+      `${formatConverterNumber(speed)} ${speedUnit} dibagi ${formatConverterNumber(people)} orang/HP ≈ ${formatConverterNumber(perPersonMbps)} Mbps/orang (${formatConverterNumber(perPersonMegabytes)} MB/detik/orang)`,
+      `${formatConverterNumber(mbps)} Mbps ÷ ${formatConverterNumber(people)} = ${formatConverterNumber(perPersonMbps)} Mbps/orang; ÷ 8 = ${formatConverterNumber(perPersonMegabytes)} MB/detik/orang`);
+    return;
+  }
+
+  if (mode === "Kuota Nonton/Zoom/Game") {
+    const preset = document.getElementById("internetPreset").value;
+    const usageSpeed = internetNumber("internetUsageSpeed", { positive: true });
+    const hoursPerDay = internetNumber("internetHoursPerDay");
+    const totalQuota = internetNumber("internetTotalQuota", { optional: true });
+    const gigabytesPerDay = usageSpeed * 3600 * hoursPerDay / 8 / 1000;
+    const days = totalQuota === null ? null : totalQuota / gigabytesPerDay;
+    if (!Number.isFinite(usageSpeed) || !Number.isFinite(hoursPerDay) ||
+        Number.isNaN(totalQuota) || !Number.isFinite(gigabytesPerDay) ||
+        (days !== null && hoursPerDay > 0 && !Number.isFinite(days))) {
+      showInternetError("Isi kecepatan lebih dari 0, jam per hari tidak negatif, dan total kuota tidak negatif atau kosongkan bro.");
+      return;
+    }
+    const quotaText = totalQuota === null
+      ? ""
+      : hoursPerDay === 0
+        ? ` Kuota ${formatConverterNumber(totalQuota)} GB tidak berkurang dari pemakaian ini karena jam per hari 0.`
+        : ` Kuota ${formatConverterNumber(totalQuota)} GB habis dalam ≈ ${formatConverterNumber(days)} hari.`;
+    showInternetResult(
+      `${preset} selama ${formatConverterNumber(hoursPerDay)} jam/hari ≈ ${formatConverterNumber(gigabytesPerDay)} GB/hari.${quotaText}`,
+      `${formatConverterNumber(usageSpeed)} Mbps × 3.600 × ${formatConverterNumber(hoursPerDay)} jam ÷ 8 ÷ 1.000 = ${formatConverterNumber(gigabytesPerDay)} GB/hari`);
+    return;
+  }
+
+  const totalQuota = internetNumber("internetTotalQuota");
+  const dailyQuota = internetNumber("internetDailyQuota", { positive: true });
+  const days = totalQuota / dailyQuota;
+  if (!Number.isFinite(totalQuota) || !Number.isFinite(dailyQuota) || !Number.isFinite(days)) {
+    showInternetError("Isi total kuota tidak negatif dan pemakaian per hari lebih dari 0 bro.");
+    return;
+  }
+  showInternetResult(
+    `Kuota ${formatConverterNumber(totalQuota)} GB dengan pemakaian ${formatConverterNumber(dailyQuota)} GB/hari habis dalam ≈ ${formatConverterNumber(days)} hari (${formatInternetDuration(days * 86400)})`,
+    `${formatConverterNumber(totalQuota)} GB ÷ ${formatConverterNumber(dailyQuota)} GB/hari = ${formatConverterNumber(days)} hari`);
+}
+
 function renderDiscountCalculator() {
   pageContainer.innerHTML = `
     <h1 class="page-title">🏷️ Kalkulator Diskon</h1>
@@ -756,6 +1001,7 @@ function renderPage(page) {
   else if (page === "Geometri") renderGeometry();
   else if (page === "Konverter Satuan") renderUnitConverter();
   else if (page === "Konverter Uang") renderCurrencyConverter();
+  else if (page === "Internet & Kuota") renderInternet();
   else if (page === "Kalkulator Diskon") renderDiscountCalculator();
   else if (page === "Hitung Nilai") renderGrades();
   else renderHome();
@@ -792,6 +1038,7 @@ pageContainer.addEventListener("click", (event) => {
     else if (action.dataset.action === "convert-factor") convertFactor(action.dataset.converter);
     else if (action.dataset.action === "convert-temperature") convertTemperature();
     else if (action.dataset.action === "convert-currency") convertCurrency(action);
+    else if (action.dataset.action === "calculate-internet") calculateInternet();
     else if (action.dataset.action === "calculate-average") calculateAverage();
     else if (action.dataset.action === "calculate-target") calculateTarget();
   }
@@ -805,6 +1052,11 @@ pageContainer.addEventListener("click", (event) => {
 pageContainer.addEventListener("change", (event) => {
   if (event.target.id === "geometryShape") renderGeometryFields();
   if (event.target.id === "converterType") renderConverterFields();
+  if (event.target.id === "internetMode") renderInternetFields();
+  if (event.target.id === "internetPreset") {
+    const presetSpeed = INTERNET_USAGE_PRESETS[event.target.value];
+    if (presetSpeed !== null) document.getElementById("internetUsageSpeed").value = presetSpeed;
+  }
   if (event.target.id === "squareSide" || event.target.id === "rectangleLength" ||
       event.target.id === "rectangleWidth" || event.target.id === "triangleBase" ||
       event.target.id === "triangleHeight" || event.target.id === "circleRadius") updateGeometry();
@@ -812,6 +1064,12 @@ pageContainer.addEventListener("change", (event) => {
 });
 
 pageContainer.addEventListener("input", (event) => {
+  if (event.target.id === "internetUsageSpeed") {
+    const preset = document.getElementById("internetPreset");
+    if (preset && INTERNET_USAGE_PRESETS[preset.value] !== Number(event.target.value)) {
+      preset.value = "Lainnya / manual";
+    }
+  }
   if (event.target.id === "squareSide" || event.target.id === "rectangleLength" ||
       event.target.id === "rectangleWidth" || event.target.id === "triangleBase" ||
       event.target.id === "triangleHeight" || event.target.id === "circleRadius") updateGeometry();

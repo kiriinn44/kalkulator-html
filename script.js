@@ -141,24 +141,29 @@ const FACTOR_CONVERTERS = {
   },
   "Satuan Kuota": {
     description: `
-      <p>Kuota dihitung dengan Byte, sedangkan kecepatan internet memakai Bit: <strong>1 Byte = 8 Bit</strong>.</p>
-      <p>KB, MB, GB, TB, dan PB memakai patokan desimal (1 GB = 1.000 MB). KiB, MiB, GiB, dan TiB memakai patokan biner (1 GiB = 1.024 MiB).</p>`,
+      <p>Ukuran data atau kuota umumnya ditulis dalam Byte (MB, GB), sedangkan kecepatan internet umumnya dalam bit per detik (Mbps). <strong>1 Byte = 8 Bit</strong>, jadi <strong>8 Mbps = 1 MB/detik</strong>.</p>
+      <p>KB, MB, GB, TB, dan PB memakai patokan desimal (1 GB = 1.000 MB). KiB, MiB, GiB, dan TiB memakai patokan biner (1 GiB = 1.024 MiB).</p>
+      <p>Sebagian aplikasi menampilkan label GB, tetapi menghitungnya sebagai GiB. Di RumusKilat keduanya dibedakan: <strong>1 GB desimal = 0,931 GiB</strong>.</p>`,
     baseUnit: "Byte",
     buttonLabel: "Konversi Kuota",
-    defaultFrom: "Megabyte (MB)",
-    defaultTo: "Gigabyte (GB)",
+    defaultValue: 1000,
+    defaultFrom: "Megabyte (MB, desimal)",
+    defaultTo: "Gigabyte (GB, desimal)",
     factors: {
       "Bit (b)": 0.125,
+      "Kilobit (Kb, desimal)": 125,
+      "Megabit (Mb, desimal)": 125000,
+      "Gigabit (Gb, desimal)": 125000000,
       "Byte (B)": 1,
-      "Kilobyte (KB)": 1000,
-      "Megabyte (MB)": 1000000,
-      "Gigabyte (GB)": 1000000000,
-      "Terabyte (TB)": 1000000000000,
-      "Petabyte (PB)": 1000000000000000,
-      "Kibibyte (KiB)": 1024,
-      "Mebibyte (MiB)": 1048576,
-      "Gibibyte (GiB)": 1073741824,
-      "Tebibyte (TiB)": 1099511627776
+      "Kilobyte (KB, desimal)": 1000,
+      "Megabyte (MB, desimal)": 1000000,
+      "Gigabyte (GB, desimal)": 1000000000,
+      "Terabyte (TB, desimal)": 1000000000000,
+      "Petabyte (PB, desimal)": 1000000000000000,
+      "Kibibyte (KiB, biner)": 1024,
+      "Mebibyte (MiB, biner)": 1048576,
+      "Gibibyte (GiB, biner)": 1073741824,
+      "Tebibyte (TiB, biner)": 1099511627776
     }
   },
   "Satuan Jumlah": {
@@ -462,7 +467,7 @@ function renderConverterFields() {
   panel.innerHTML = `
     <h2>${type}</h2>
     ${converter.description}
-    ${numberInput("converterValue", "Nilai", 1, { min: 0 })}
+    ${numberInput("converterValue", "Nilai", converter.defaultValue ?? 1, { min: 0 })}
     <div class="field-grid">
       ${selectInput("converterFrom", "Dari", units, converter.defaultFrom)}
       ${selectInput("converterTo", "Ke", units, converter.defaultTo)}

@@ -79,13 +79,18 @@ button {
   border: 1px solid #354968;
   border-radius: 9px;
   background: #22334F;
+  color: #B8C5D8;
   cursor: pointer;
+  font-size: 20px;
   font-weight: 800;
+  line-height: 1;
+  transition: background 150ms ease, color 150ms ease;
 }
 
 .collapse-button:hover,
 .expand-button:hover {
   background: #2E3D52;
+  color: #82AAFF;
 }
 
 .navigation {
@@ -159,7 +164,21 @@ button {
 }
 
 .chevron {
-  transition: transform 150ms ease;
+  display: inline-flex;
+  flex: 0 0 22px;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: #B8C5D8;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 200ms ease, color 200ms ease;
+}
+
+.group-toggle:hover .chevron,
+.nav-group.open .chevron {
+  color: #82AAFF;
 }
 
 .nav-group.open .chevron {

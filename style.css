@@ -469,6 +469,10 @@ input[type="range"] {
   font-size: 0.9rem;
 }
 
+#currencyManualHint {
+  margin-bottom: 14px;
+}
+
 .divider {
   height: 1px;
   margin: 24px 0;

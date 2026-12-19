@@ -1361,9 +1361,18 @@ export const halamanHitungNilai = {
         const start = input.selectionStart ?? input.value.length;
         const end = input.selectionEnd ?? input.value.length;
         const symbol = expressionSymbol.dataset.expressionSymbol;
-        input.value = `${input.value.slice(0, start)}${symbol}${input.value.slice(end)}`;
+        const before = input.value.slice(0, start);
+        const after = input.value.slice(end);
+        let insertion = symbol;
+        if (["+", "-", "×", ":"].includes(symbol)) {
+          const beforeTrimmed = before.trimEnd();
+          const needsLeadingSpace = beforeTrimmed && !before.endsWith(" ") && !beforeTrimmed.endsWith("(");
+          const needsTrailingSpace = !after.startsWith(" ");
+          insertion = `${needsLeadingSpace ? " " : ""}${symbol}${needsTrailingSpace ? " " : ""}`;
+        }
+        input.value = `${before}${insertion}${after}`;
         input.focus();
-        input.setSelectionRange(start + symbol.length, start + symbol.length);
+        input.setSelectionRange(start + insertion.length, start + insertion.length);
         captureFractionState();
       }
     }

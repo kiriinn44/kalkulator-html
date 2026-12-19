@@ -1,0 +1,14 @@
+ invisible splitter:
+
+ <div class="layout">
+  <aside id="sidebar"> Menu Beranda, Konverter, dll </aside>
+  <div id="resizer"></div> <!-- ini garis yang bisa digeser -->
+  <main> Isi Konverter Satuan kamu </main>
+</div>
+
+// Saat garis resizer di-drag, ubah width sidebar
+resizer.addEventListener('mousedown', () => {
+  document.addEventListener('mousemove', (e) => {
+    sidebar.style.width = e.clientX + 'px';
+  });
+});

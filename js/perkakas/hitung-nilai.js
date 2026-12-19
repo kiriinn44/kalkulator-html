@@ -101,8 +101,11 @@ const fractionState = {
     result: { type: "", html: "" }
   },
   "Des/%→Pec": {
+    tab: "single",
     input: "0,75",
-    result: { type: "", html: "" }
+    bulkInput: "0,75; 75%; 12,5%; 0,125; 1,5",
+    result: { type: "", html: "" },
+    bulkResult: { type: "", html: "" }
   },
   "Pec→Des": {
     tab: "single",
@@ -128,7 +131,7 @@ const fractionState = {
 const FRACTION_FIELD_IDS = {
   "Operasi": ["b1", "a1", "q1", "b2", "a2", "q2", "operation"],
   "Sederhana": ["b", "a", "q"],
-  "Des/%→Pec": ["input"],
+  "Des/%→Pec": ["input", "bulkInput"],
   "Pec→Des": ["p", "q", "bulkInput"],
   "Banding": ["input"],
   "Senilai/x": ["a", "b", "c", "d"],
@@ -470,8 +473,19 @@ function renderFractionPanel() {
       ${fractionFields(state)}`;
     buttonLabel = "Sederhanakan / Ubah Bentuk";
   } else if (activeFractionMode === "Des/%→Pec") {
-    fields = fractionTextField("input", "Desimal / Persen", state.input);
-    buttonLabel = "Ubah ke Pecahan";
+    const tabs = `<div class="tabs" role="tablist" aria-label="Cara mengubah desimal atau persen ke pecahan">
+      <button class="tab-button" type="button" role="tab" data-fraction-decimal-tab="single" aria-selected="${state.tab === "single"}">Satu bilangan</button>
+      <button class="tab-button" type="button" role="tab" data-fraction-decimal-tab="bulk" aria-selected="${state.tab === "bulk"}">Banyak bilangan</button>
+    </div>`;
+    if (state.tab === "bulk") {
+      fields = `${tabs}
+        <p>Isi maksimal 20 desimal atau persen, pisahkan dengan titik koma (;) atau enter.</p>
+        ${field("Desimal / Persen yang Diubah", `<textarea id="fraction-bulkInput" rows="4">${escapeAttribute(state.bulkInput)}</textarea>`)}`;
+      buttonLabel = "Ubah Semua ke Pecahan";
+    } else {
+      fields = `${tabs}${fractionTextField("input", "Desimal / Persen", state.input)}`;
+      buttonLabel = "Ubah ke Pecahan";
+    }
   } else if (activeFractionMode === "Pec→Des") {
     const tabs = `<div class="tabs" role="tablist" aria-label="Cara mengubah pecahan ke desimal">
       <button class="tab-button" type="button" role="tab" data-fraction-decimal-tab="single" aria-selected="${state.tab === "single"}">Satu pecahan</button>
@@ -518,7 +532,7 @@ function renderFractionPanel() {
     ${selectInput("fractionMode", "Pilih Mode Pecahan", Object.keys(FRACTION_MODES), activeFractionMode)}
     ${fields}
     <button class="primary-button" type="button" data-action="calculate-fraction">${buttonLabel}</button>
-    <div id="fractionResult">${savedResult(activeFractionMode === "Pec→Des" && state.tab === "bulk" ? state.bulkResult : state.result)}</div>`;
+    <div id="fractionResult">${savedResult((activeFractionMode === "Pec→Des" || activeFractionMode === "Des/%→Pec") && state.tab === "bulk" ? state.bulkResult : state.result)}</div>`;
 }
 
 function absBigInt(value) {
@@ -791,6 +805,39 @@ function calculateDecimalToFraction(state) {
     </details>`);
 }
 
+function calculateDecimalToFractionBulk(state) {
+  const tokens = state.bulkInput.split(/[;\n]+/).map((token) => token.trim()).filter(Boolean);
+  if (!tokens.length) throw new Error("Isi minimal 1 desimal/persen bro. Contoh: 0,75; 75%; 12,5%.");
+  if (tokens.length > 20) throw new Error("Maksimal 20 bilangan sekali ubah bro.");
+
+  const items = tokens.map((token) => ({ text: token, parsed: parseDecimalPercentRaw(token) }));
+  const invalid = items.find((item) => !item.parsed);
+  if (invalid) {
+    throw new Error(`Bilangan "${invalid.text}" tidak valid bro. Contoh: 0,75; 75%; 12,5%.`);
+  }
+
+  const rows = items.map((item) => {
+    const simplified = simplifyFraction(item.parsed.fraction[0], item.parsed.fraction[1]);
+    return `
+    <div class="conversion-row" role="row">
+      <span role="cell">${escapeAttribute(item.text)}</span>
+      <strong role="cell">${formatFraction(simplified[0], simplified[1])}</strong>
+      <span role="cell">${formatMixedFraction(simplified[0], simplified[1])}</span>
+    </div>`;
+  }).join("");
+
+  showFractionResult("success", `
+    <strong>${items.length} bilangan berhasil diubah</strong>
+    <div class="conversion-table" role="table" aria-label="Hasil ubah desimal dan persen ke pecahan">
+      <div class="conversion-row conversion-head" role="row">
+        <span role="columnheader">Bilangan</span>
+        <span role="columnheader">Pecahan</span>
+        <span role="columnheader">Campuran</span>
+      </div>
+      ${rows}
+    </div>`, "bulkResult");
+}
+
 function calculateFractionToDecimal(state) {
   const p = parseFractionInteger(state.p, "pembilang");
   const q = parseFractionInteger(state.q, "penyebut");
@@ -1006,7 +1053,10 @@ function calculateFraction() {
   try {
     if (activeFractionMode === "Operasi") calculateFractionOperation(state);
     else if (activeFractionMode === "Sederhana") calculateFractionSimplify(state);
-    else if (activeFractionMode === "Des/%→Pec") calculateDecimalToFraction(state);
+    else if (activeFractionMode === "Des/%→Pec") {
+      if (state.tab === "bulk") calculateDecimalToFractionBulk(state);
+      else calculateDecimalToFraction(state);
+    }
     else if (activeFractionMode === "Pec→Des") {
       if (state.tab === "bulk") calculateFractionToDecimalBulk(state);
       else calculateFractionToDecimal(state);
@@ -1043,7 +1093,7 @@ export const halamanHitungNilai = {
     const fractionDecimalTab = event.target.closest("[data-fraction-decimal-tab]");
     if (fractionDecimalTab) {
       captureFractionState();
-      fractionState["Pec→Des"].tab = fractionDecimalTab.dataset.fractionDecimalTab;
+      fractionState[activeFractionMode].tab = fractionDecimalTab.dataset.fractionDecimalTab;
       renderFractionPanel();
     }
   },

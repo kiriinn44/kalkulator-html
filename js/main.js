@@ -5,7 +5,7 @@ import { halamanKonverterSatuan } from "./perkakas/konverter-satuan.js";
 import { halamanKonverterUang } from "./perkakas/konverter-uang.js";
 import { halamanInternetKuota } from "./perkakas/internet-kuota.js";
 import { halamanKalkulatorDiskon } from "./perkakas/kalkulator-diskon.js";
-import { halamanHitungNilai } from "./perkakas/hitung-nilai.js";
+import { halamanHitungNilai } from "./perkakas/hitung-nilai/index.js";
 
 const pageContainer = document.getElementById("pageContainer");
 const sidebar = document.getElementById("sidebar");

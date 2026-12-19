@@ -5,8 +5,17 @@ let pageContainer;
 
 const VALUE_TYPES = [
   "Hitung Nilai Rata-rata",
-  "Hitung Nilai Persen"
+  "Hitung Nilai Persen",
+  "Hitung Nilai Pecahan"
 ];
+
+const FRACTION_MODES = {
+  "Operasi": "Tambah, kurang, kali, dan bagi dua pecahan campuran atau biasa.",
+  "Sederhana": "Sederhanakan pecahan dan ubah ke bentuk biasa, campuran, desimal, dan persen.",
+  "Des/%→Pec": "Ubah desimal atau persen menjadi pecahan. Contoh: 0,75 atau 75%.",
+  "Pec→Des": "Ubah pecahan menjadi desimal dan persen. Contoh: 3/4.",
+  "Dari Jumlah": "Cari nilai pecahan dari suatu jumlah. Contoh: 3/4 dari 120."
+};
 
 const PERCENT_MODES = {
   "Berapa % dari Nilai?": {
@@ -56,6 +65,7 @@ const PERCENT_MODES = {
 let activeValueType = VALUE_TYPES[0];
 let activeGradeTab = "average";
 let activePercentMode = Object.keys(PERCENT_MODES)[0];
+let activeFractionMode = Object.keys(FRACTION_MODES)[0];
 
 const gradeState = {
   averageScores: "70, 85, 90, 100",
@@ -76,6 +86,39 @@ const percentState = Object.fromEntries(
     }
   ])
 );
+
+const fractionState = {
+  "Operasi": {
+    b1: "1", a1: "1", q1: "2",
+    b2: "2", a2: "1", q2: "3",
+    operation: "Tambah (+)",
+    result: { type: "", html: "" }
+  },
+  "Sederhana": {
+    b: "0", a: "4", q: "6",
+    result: { type: "", html: "" }
+  },
+  "Des/%→Pec": {
+    input: "0,75",
+    result: { type: "", html: "" }
+  },
+  "Pec→Des": {
+    p: "3", q: "4",
+    result: { type: "", html: "" }
+  },
+  "Dari Jumlah": {
+    b: "0", a: "3", q: "4", total: "120",
+    result: { type: "", html: "" }
+  }
+};
+
+const FRACTION_FIELD_IDS = {
+  "Operasi": ["b1", "a1", "q1", "b2", "a2", "q2", "operation"],
+  "Sederhana": ["b", "a", "q"],
+  "Des/%→Pec": ["input"],
+  "Pec→Des": ["p", "q"],
+  "Dari Jumlah": ["b", "a", "q", "total"]
+};
 
 function escapeAttribute(value) {
   return String(value)
@@ -111,15 +154,24 @@ function capturePercentState() {
   percentState[activePercentMode].second = second.value;
 }
 
+function captureFractionState() {
+  const state = fractionState[activeFractionMode];
+  for (const key of FRACTION_FIELD_IDS[activeFractionMode]) {
+    const element = document.getElementById(`fraction-${key}`);
+    if (element) state[key] = element.value;
+  }
+}
+
 function captureCurrentState() {
   captureGradeState();
   capturePercentState();
+  captureFractionState();
 }
 
 function renderValueCalculator() {
   pageContainer.innerHTML = `
     <h1 class="page-title">🎓 Hitung Nilai</h1>
-    <p class="page-intro">Pilih jenis hitungan yang kamu butuhkan: rata-rata, kejar target, persen, dan nanti jenis hitungan nilai lainnya.</p>
+    <p class="page-intro">Pilih jenis hitungan yang kamu butuhkan: rata-rata, kejar target, persen, pecahan, dan nanti jenis hitungan nilai lainnya.</p>
     ${selectInput("valueType", "Pilih Jenis Hitungan", VALUE_TYPES, activeValueType)}
     <section class="panel" id="valuePanel"></section>`;
   renderValuePanel();
@@ -127,6 +179,7 @@ function renderValueCalculator() {
 
 function renderValuePanel() {
   if (activeValueType === "Hitung Nilai Persen") renderPercentPanel();
+  else if (activeValueType === "Hitung Nilai Pecahan") renderFractionPanel();
   else renderAveragePanel();
 }
 
@@ -365,6 +418,389 @@ function calculatePercent() {
   showPercentResult("success", `${answer}<details><summary>Lihat cara ngitungnya</summary><p>${formula}</p></details>`);
 }
 
+function fractionTextField(key, label, value) {
+  return field(label, `<input id="fraction-${key}" type="text" inputmode="decimal" value="${escapeAttribute(value)}">`);
+}
+
+function fractionFields(state, wholeKey = "b", numeratorKey = "a", denominatorKey = "q") {
+  return `<div class="field-grid-three">
+    ${fractionTextField(wholeKey, "Bilangan Bulat", state[wholeKey])}
+    ${fractionTextField(numeratorKey, "Pembilang", state[numeratorKey])}
+    ${fractionTextField(denominatorKey, "Penyebut", state[denominatorKey])}
+  </div>`;
+}
+
+function renderFractionPanel() {
+  const panel = document.getElementById("valuePanel");
+  const state = fractionState[activeFractionMode];
+  let fields = "";
+  let buttonLabel = "Hitung Pecahan";
+
+  if (activeFractionMode === "Operasi") {
+    fields = `
+      <p>Isi bilangan bulat, pembilang, dan penyebut. Kalau pecahan biasa, isi bilangan bulat = 0. Contoh: 1 1/2.</p>
+      <h3>Pecahan 1</h3>
+      ${fractionFields(state, "b1", "a1", "q1")}
+      ${selectInput("fraction-operation", "Pilih Operasi", ["Tambah (+)", "Kurang (-)", "Kali (×)", "Bagi (:)"], state.operation)}
+      <h3>Pecahan 2</h3>
+      <div class="field-grid-three">
+        ${fractionTextField("b2", "Bilangan Bulat", state.b2)}
+        ${fractionTextField("a2", "Pembilang", state.a2)}
+        ${fractionTextField("q2", "Penyebut", state.q2)}
+      </div>`;
+    buttonLabel = "Hitung Operasi Pecahan";
+  } else if (activeFractionMode === "Sederhana") {
+    fields = `
+      <p>Isi satu pecahan campuran atau biasa. Bilangan bulat = 0 kalau pecahan biasa. Contoh: 2 4/6.</p>
+      ${fractionFields(state)}`;
+    buttonLabel = "Sederhanakan / Ubah Bentuk";
+  } else if (activeFractionMode === "Des/%→Pec") {
+    fields = fractionTextField("input", "Desimal / Persen", state.input);
+    buttonLabel = "Ubah ke Pecahan";
+  } else if (activeFractionMode === "Pec→Des") {
+    fields = `<div class="field-grid">
+      ${fractionTextField("p", "Pembilang", state.p)}
+      ${fractionTextField("q", "Penyebut", state.q)}
+    </div>`;
+    buttonLabel = "Ubah ke Desimal / Persen";
+  } else {
+    fields = `
+      <p>Contoh: 3/4 dari 120. Bilangan bulat = 0 kalau pecahan biasa.</p>
+      ${fractionFields(state)}
+      ${fractionTextField("total", "Jumlah Total", state.total)}`;
+    buttonLabel = "Hitung Pecahan dari Jumlah";
+  }
+
+  panel.innerHTML = `
+    <h2>🍰 Hitung Nilai Pecahan</h2>
+    <p>${FRACTION_MODES[activeFractionMode]}</p>
+    ${selectInput("fractionMode", "Pilih Mode Pecahan", Object.keys(FRACTION_MODES), activeFractionMode)}
+    ${fields}
+    <button class="primary-button" type="button" data-action="calculate-fraction">${buttonLabel}</button>
+    <div id="fractionResult">${savedResult(state.result)}</div>`;
+}
+
+function absBigInt(value) {
+  return value < 0n ? -value : value;
+}
+
+function gcdBigInt(a, b) {
+  let x = absBigInt(a);
+  let y = absBigInt(b);
+  while (y !== 0n) {
+    const remainder = x % y;
+    x = y;
+    y = remainder;
+  }
+  return x === 0n ? 1n : x;
+}
+
+function lcmBigInt(a, b) {
+  if (a === 0n || b === 0n) return 0n;
+  return absBigInt(a * b) / gcdBigInt(a, b);
+}
+
+function simplifyFraction(p, q) {
+  if (q === 0n) return [p, q];
+  let numerator = p;
+  let denominator = q;
+  if (denominator < 0n) {
+    numerator = -numerator;
+    denominator = -denominator;
+  }
+  const divisor = gcdBigInt(numerator, denominator);
+  return [numerator / divisor, denominator / divisor];
+}
+
+function mixedToImproper(whole, numerator, denominator) {
+  if (whole < 0n) return [whole * denominator - absBigInt(numerator), denominator];
+  if (whole === 0n && numerator < 0n) return [numerator, denominator];
+  return [whole * denominator + absBigInt(numerator), denominator];
+}
+
+function formatFraction(p, q) {
+  const [numerator, denominator] = simplifyFraction(p, q);
+  return denominator === 1n ? `${numerator}` : `${numerator}/${denominator}`;
+}
+
+function formatMixedFraction(p, q) {
+  if (q === 0n) return "Error";
+  const [numerator, denominator] = simplifyFraction(p, q);
+  const whole = numerator / denominator;
+  const remainder = absBigInt(numerator % denominator);
+  if (remainder === 0n) return `${whole}`;
+  if (whole === 0n) return `${numerator}/${denominator}`;
+  return `${whole} ${remainder}/${denominator}`;
+}
+
+function classifyFraction(p, q) {
+  if (q === 0n) return "Error";
+  const [numerator, denominator] = simplifyFraction(p, q);
+  if (numerator === 0n) return "Bilangan bulat 0";
+  if (denominator === 1n) return "Bilangan bulat";
+  return absBigInt(numerator) < denominator ? "Pecahan murni" : "Pecahan tidak murni";
+}
+
+function roundedDecimal(p, q, baseDigits, maxDigits) {
+  const [numerator, denominator] = simplifyFraction(p, q);
+  const sign = numerator < 0n ? "-" : "";
+  const absoluteNumerator = absBigInt(numerator);
+
+  for (let digits = baseDigits; digits <= maxDigits; digits++) {
+    const scale = 10n ** BigInt(digits);
+    const scaled = absoluteNumerator * scale;
+    let quotient = scaled / denominator;
+    const remainder = scaled % denominator;
+    const exact = remainder === 0n;
+    if (!exact && remainder * 2n >= denominator) quotient += 1n;
+
+    // Jangan tampilkan pecahan bukan nol sebagai 0 hanya karena pembulatan.
+    if (quotient === 0n && numerator !== 0n && digits < maxDigits) continue;
+
+    const whole = quotient / scale;
+    let fraction = String(quotient % scale).padStart(digits, "0").replace(/0+$/, "");
+    const text = `${sign}${whole}${fraction ? `,${fraction}` : ""}`;
+    return { text, exact };
+  }
+}
+
+function formatFractionDecimal(p, q) {
+  const result = roundedDecimal(p, q, 10, 30);
+  return `${result.exact ? "" : "≈ "}${result.text}`;
+}
+
+function formatFractionPercent(p, q) {
+  const result = roundedDecimal(p * 100n, q, 6, 24);
+  return `${result.exact ? "" : "≈ "}${result.text}%`;
+}
+
+function fractionDetail(p, q) {
+  return `Biasa: ${formatFraction(p, q)}  •  Campuran: ${formatMixedFraction(p, q)}  •  Desimal: ${formatFractionDecimal(p, q)}  •  Persen: ${formatFractionPercent(p, q)}  •  Jenis: ${classifyFraction(p, q)}`;
+}
+
+function parseFractionInteger(value, label) {
+  const text = String(value).trim();
+  if (!/^[+-]?\d+$/.test(text)) throw new Error(`Isi ${label} dengan bilangan bulat yang valid bro.`);
+  if (text.replace(/^[+-]/, "").length > 30) throw new Error(`${label} terlalu panjang bro, maksimal 30 digit.`);
+  return BigInt(text);
+}
+
+function validateMixedFraction(whole, numerator, denominator) {
+  if (denominator === 0n) throw new Error("Penyebut tidak boleh 0 bro.");
+  if (denominator < 0n) throw new Error("Penyebut harus positif bro. Tulis tanda minus di pembilang / bilangan bulat.");
+  if (whole !== 0n && numerator < 0n) {
+    throw new Error("Pembilang pecahan campuran tidak boleh negatif bro. Tulis minus di bilangan bulatnya, contoh: -1 1/2.");
+  }
+}
+
+function readMixedFraction(state, prefix = "") {
+  const whole = parseFractionInteger(state[`${prefix}b`], "bilangan bulat");
+  const numerator = parseFractionInteger(state[`${prefix}a`], "pembilang");
+  const denominator = parseFractionInteger(state[`${prefix}q`], "penyebut");
+  validateMixedFraction(whole, numerator, denominator);
+  const improper = mixedToImproper(whole, numerator, denominator);
+  const text = numerator === 0n
+    ? `${whole}`
+    : whole === 0n
+      ? `${improper[0]}/${denominator}`
+      : `${whole} ${numerator}/${denominator}`;
+  return { whole, numerator, denominator, improper, text };
+}
+
+function parseDecimalPercentRaw(input, allowPercent = true) {
+  let text = String(input).trim().replaceAll(" ", "").replaceAll("_", "");
+  if (!text) return null;
+  const isPercent = text.endsWith("%");
+  if (isPercent && !allowPercent) return null;
+  if (isPercent) text = text.slice(0, -1);
+  if (text.includes(",") && text.includes(".")) text = text.replaceAll(".", "");
+  text = text.replace(",", ".");
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)) return null;
+
+  const negative = text.startsWith("-");
+  const clean = text.replace(/^[+-]/, "");
+  const [wholeText = "", decimalText = ""] = clean.split(".");
+  if (wholeText.length > 30 || decimalText.length > 18) return null;
+
+  const whole = wholeText ? BigInt(wholeText) : 0n;
+  const decimal = decimalText ? BigInt(decimalText) : 0n;
+  let denominator = 10n ** BigInt(decimalText.length);
+  if (isPercent) denominator *= 100n;
+  let numerator = whole * (10n ** BigInt(decimalText.length)) + decimal;
+  if (negative) numerator = -numerator;
+  return { fraction: [numerator, denominator], isPercent };
+}
+
+function showFractionResult(type, html) {
+  fractionState[activeFractionMode].result = { type, html };
+  document.getElementById("fractionResult").innerHTML = savedResult(fractionState[activeFractionMode].result);
+}
+
+function calculateFractionOperation(state) {
+  const firstWhole = parseFractionInteger(state.b1, "bilangan bulat pecahan 1");
+  const firstNumerator = parseFractionInteger(state.a1, "pembilang pecahan 1");
+  const firstDenominator = parseFractionInteger(state.q1, "penyebut pecahan 1");
+  validateMixedFraction(firstWhole, firstNumerator, firstDenominator);
+  const firstImproper = mixedToImproper(firstWhole, firstNumerator, firstDenominator);
+  const firstText = firstNumerator === 0n
+    ? `${firstWhole}`
+    : firstWhole === 0n
+      ? `${firstImproper[0]}/${firstDenominator}`
+      : `${firstWhole} ${firstNumerator}/${firstDenominator}`;
+
+  const secondWhole = parseFractionInteger(state.b2, "bilangan bulat pecahan 2");
+  const secondNumerator = parseFractionInteger(state.a2, "pembilang pecahan 2");
+  const secondDenominator = parseFractionInteger(state.q2, "penyebut pecahan 2");
+  validateMixedFraction(secondWhole, secondNumerator, secondDenominator);
+  const secondImproper = mixedToImproper(secondWhole, secondNumerator, secondDenominator);
+  const secondText = secondNumerator === 0n
+    ? `${secondWhole}`
+    : secondWhole === 0n
+      ? `${secondImproper[0]}/${secondDenominator}`
+      : `${secondWhole} ${secondNumerator}/${secondDenominator}`;
+
+  const p1 = firstImproper[0];
+  const q1 = firstDenominator;
+  const p2 = secondImproper[0];
+  const q2 = secondDenominator;
+  let resultNumerator;
+  let resultDenominator;
+  let step;
+  let symbol;
+
+  if (state.operation === "Tambah (+)" || state.operation === "Kurang (-)") {
+    symbol = state.operation === "Tambah (+)" ? "+" : "-";
+    const common = lcmBigInt(q1, q2);
+    const n1 = p1 * (common / q1);
+    const n2 = p2 * (common / q2);
+    resultNumerator = symbol === "+" ? n1 + n2 : n1 - n2;
+    resultDenominator = common;
+    step = `${p1}/${q1} ${symbol} ${p2}/${q2} = ${n1}/${common} ${symbol} ${n2}/${common} = ${resultNumerator}/${resultDenominator}`;
+  } else if (state.operation === "Kali (×)") {
+    symbol = "×";
+    resultNumerator = p1 * p2;
+    resultDenominator = q1 * q2;
+    step = `${p1}/${q1} × ${p2}/${q2} = (${p1}×${p2}) / (${q1}×${q2}) = ${resultNumerator}/${resultDenominator}`;
+  } else {
+    symbol = ":";
+    if (p2 === 0n) throw new Error("Tidak bisa dibagi 0 bro.");
+    resultNumerator = p1 * q2;
+    resultDenominator = q1 * p2;
+    step = `${p1}/${q1} : ${p2}/${q2} = ${p1}/${q1} × ${q2}/${p2} = ${resultNumerator}/${resultDenominator} (dibalik, lalu dikali)`;
+  }
+
+  const simplified = simplifyFraction(resultNumerator, resultDenominator);
+  const divisor = gcdBigInt(resultNumerator, resultDenominator);
+  const simplifyStep = divisor > 1n
+    ? `Sederhanakan: ${resultNumerator}/${resultDenominator} : FPB ${divisor} = ${simplified[0]}/${simplified[1]}`
+    : "Sudah paling sederhana (FPB = 1)";
+
+  showFractionResult("success", `
+    <strong>${firstText} ${symbol} ${secondText} = ${formatMixedFraction(simplified[0], simplified[1])}</strong>
+    <details><summary>Lihat cara ngitungnya</summary>
+      <p>Ubah campuran dulu: ${firstText} = ${p1}/${q1}  •  ${secondText} = ${p2}/${q2}</p>
+      <p>${step}</p>
+      <p>${simplifyStep}</p>
+      <p>${fractionDetail(simplified[0], simplified[1])}</p>
+    </details>`);
+}
+
+function calculateFractionSimplify(state) {
+  const fraction = readMixedFraction(state);
+  const [p, q] = fraction.improper;
+  const simplified = simplifyFraction(p, q);
+  const divisor = gcdBigInt(p, q);
+  const conversion = fraction.whole > 0n
+    ? `Campuran ke biasa: (${fraction.whole} × ${q} + ${fraction.numerator}) / ${q} = ${p}/${q}`
+    : fraction.whole < 0n
+      ? `Campuran ke biasa: (${fraction.whole} × ${q} - ${fraction.numerator}) / ${q} = ${p}/${q}`
+      : `Pecahan biasa: ${p}/${q}`;
+  const simplifyStep = divisor > 1n
+    ? `Sederhanakan: ${p}/${q} : FPB ${divisor} = ${simplified[0]}/${simplified[1]}`
+    : "Sudah paling sederhana (FPB = 1)";
+
+  showFractionResult("success", `
+    <strong>${fraction.text} = ${formatFraction(simplified[0], simplified[1])} = ${formatMixedFraction(simplified[0], simplified[1])}</strong>
+    <details><summary>Lihat cara ngitungnya</summary>
+      <p>${conversion}</p>
+      <p>${simplifyStep}</p>
+      <p>${fractionDetail(simplified[0], simplified[1])}</p>
+    </details>`);
+}
+
+function calculateDecimalToFraction(state) {
+  const parsed = parseDecimalPercentRaw(state.input);
+  if (!parsed) throw new Error("Isi desimal/persen yang valid bro. Contoh: 0,75 atau 75%.");
+  const [p, q] = parsed.fraction;
+  const simplified = simplifyFraction(p, q);
+  const divisor = gcdBigInt(p, q);
+  const conversion = parsed.isPercent
+    ? `Persen ke pecahan: ${escapeAttribute(state.input.trim())} = ${p}/${q} (persen berarti per 100)`
+    : `Desimal ke pecahan: ${escapeAttribute(state.input.trim())} = ${p}/${q}`;
+  const simplifyStep = divisor > 1n
+    ? `Sederhanakan: ${p}/${q} : FPB ${divisor} = ${simplified[0]}/${simplified[1]}`
+    : "Sudah paling sederhana";
+
+  showFractionResult("success", `
+    <strong>${escapeAttribute(state.input.trim())} = ${formatFraction(simplified[0], simplified[1])} = ${formatMixedFraction(simplified[0], simplified[1])}</strong>
+    <details><summary>Lihat cara ngitungnya</summary>
+      <p>${conversion}</p>
+      <p>${simplifyStep}</p>
+      <p>${fractionDetail(simplified[0], simplified[1])}</p>
+    </details>`);
+}
+
+function calculateFractionToDecimal(state) {
+  const p = parseFractionInteger(state.p, "pembilang");
+  const q = parseFractionInteger(state.q, "penyebut");
+  if (q === 0n) throw new Error("Penyebut tidak boleh 0 bro.");
+  const simplified = simplifyFraction(p, q);
+
+  showFractionResult("success", `
+    <strong>${p}/${q} = ${formatFractionDecimal(p, q)} = ${formatFractionPercent(p, q)}</strong>
+    <details><summary>Lihat cara ngitungnya</summary>
+      <p>Bagi pembilang dengan penyebut: ${p} : ${q} = ${formatFractionDecimal(p, q)}</p>
+      <p>Persen: ${formatFractionDecimal(p, q)} × 100 = ${formatFractionPercent(p, q)}</p>
+      <p>Sederhana: ${formatFraction(simplified[0], simplified[1])}  •  Campuran: ${formatMixedFraction(simplified[0], simplified[1])}</p>
+      <p>${fractionDetail(p, q)}</p>
+    </details>`);
+}
+
+function calculateFractionOfTotal(state) {
+  const fraction = readMixedFraction(state);
+  const parsedTotal = parseDecimalPercentRaw(state.total, false);
+  if (!parsedTotal) throw new Error("Isi jumlah total yang valid bro. Contoh: 120 atau 120,5.");
+  const simplified = simplifyFraction(fraction.improper[0], fraction.improper[1]);
+  const total = simplifyFraction(parsedTotal.fraction[0], parsedTotal.fraction[1]);
+  const value = simplifyFraction(simplified[0] * total[0], simplified[1] * total[1]);
+  const remainder = simplifyFraction(
+    total[0] * value[1] - value[0] * total[1],
+    total[1] * value[1]
+  );
+
+  showFractionResult("success", `
+    <strong>${fraction.text} dari ${formatFractionDecimal(total[0], total[1])} = ${formatFractionDecimal(value[0], value[1])}</strong>
+    <details><summary>Lihat cara ngitungnya</summary>
+      <p>${formatFraction(simplified[0], simplified[1])} × ${formatFractionDecimal(total[0], total[1])} = ${formatFraction(value[0], value[1])} = ${formatMixedFraction(value[0], value[1])}</p>
+      <p>Sisa/selisih: ${formatFractionDecimal(total[0], total[1])} - ${formatFractionDecimal(value[0], value[1])} = ${formatFractionDecimal(remainder[0], remainder[1])}</p>
+      <p>Pecahan itu sama dengan ${formatFractionPercent(simplified[0], simplified[1])} dari jumlah total.</p>
+    </details>`);
+}
+
+function calculateFraction() {
+  captureFractionState();
+  const state = fractionState[activeFractionMode];
+  try {
+    if (activeFractionMode === "Operasi") calculateFractionOperation(state);
+    else if (activeFractionMode === "Sederhana") calculateFractionSimplify(state);
+    else if (activeFractionMode === "Des/%→Pec") calculateDecimalToFraction(state);
+    else if (activeFractionMode === "Pec→Des") calculateFractionToDecimal(state);
+    else calculateFractionOfTotal(state);
+  } catch (error) {
+    showFractionResult("error", error.message || "Hitungan pecahannya belum valid bro.");
+  }
+}
+
 export const halamanHitungNilai = {
   render(container) {
     pageContainer = container;
@@ -376,6 +812,7 @@ export const halamanHitungNilai = {
       if (action.dataset.action === "calculate-average") calculateAverage();
       else if (action.dataset.action === "calculate-target") calculateTarget();
       else if (action.dataset.action === "calculate-percent") calculatePercent();
+      else if (action.dataset.action === "calculate-fraction") calculateFraction();
     }
 
     const tab = event.target.closest("[data-grade-tab]");
@@ -394,6 +831,10 @@ export const halamanHitungNilai = {
       capturePercentState();
       activePercentMode = event.target.value;
       renderPercentPanel();
+    } else if (event.target.id === "fractionMode") {
+      captureFractionState();
+      activeFractionMode = event.target.value;
+      renderFractionPanel();
     } else {
       captureCurrentState();
     }

@@ -330,6 +330,12 @@ h3 {
   gap: 16px;
 }
 
+.field-grid-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .field {
   display: grid;
   gap: 7px;
@@ -608,6 +614,7 @@ ol {
   }
 
   .field-grid,
+  .field-grid-three,
   .metrics {
     grid-template-columns: 1fr;
   }

@@ -778,9 +778,14 @@ function calculateFractionOfTotal(state) {
     total[1] * value[1]
   );
 
+  const conversionStep = fraction.whole === 0n
+    ? ""
+    : `<p>Ubah campuran: ${fraction.text} = ((${fraction.whole} × ${fraction.denominator}) ${fraction.whole < 0n ? "-" : "+"} ${fraction.numerator}) / ${fraction.denominator} = ${fraction.improper[0]}/${fraction.denominator}${simplified[0] !== fraction.improper[0] || simplified[1] !== fraction.denominator ? ` = ${formatFraction(simplified[0], simplified[1])}` : ""}</p>`;
+
   showFractionResult("success", `
     <strong>${fraction.text} dari ${formatFractionDecimal(total[0], total[1])} = ${formatFractionDecimal(value[0], value[1])}</strong>
     <details><summary>Lihat cara ngitungnya</summary>
+      ${conversionStep}
       <p>${formatFraction(simplified[0], simplified[1])} × ${formatFractionDecimal(total[0], total[1])} = ${formatFraction(value[0], value[1])} = ${formatMixedFraction(value[0], value[1])}</p>
       <p>Sisa/selisih: ${formatFractionDecimal(total[0], total[1])} - ${formatFractionDecimal(value[0], value[1])} = ${formatFractionDecimal(remainder[0], remainder[1])}</p>
       <p>Pecahan itu sama dengan ${formatFractionPercent(simplified[0], simplified[1])} dari jumlah total.</p>

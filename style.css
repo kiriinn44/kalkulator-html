@@ -350,6 +350,7 @@ h3 {
 
 input[type="number"],
 input[type="text"],
+textarea,
 select {
   width: 100%;
   min-height: 42px;
@@ -362,6 +363,7 @@ select {
 }
 
 input:focus,
+textarea:focus,
 select:focus {
   border-color: #82AAFF;
   box-shadow: 0 0 0 3px rgba(130, 170, 255, 0.16);
@@ -481,6 +483,49 @@ input[type="range"] {
 .result.info {
   border-color: #4263A5;
   background: #243858;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.conversion-table {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid #3B4B62;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.conversion-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(170px, 1.35fr) minmax(140px, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(71, 85, 105, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.conversion-row:first-child {
+  border-top: 0;
+}
+
+.conversion-row:nth-child(even) {
+  background: rgba(130, 170, 255, 0.05);
+}
+
+.conversion-head {
+  background: rgba(66, 99, 165, 0.28);
+  color: #CBD5E1;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.conversion-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .muted,
@@ -617,5 +662,14 @@ ol {
   .field-grid-three,
   .metrics {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .conversion-row {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 7px;
+    padding: 9px 8px;
+    font-size: 0.86rem;
   }
 }

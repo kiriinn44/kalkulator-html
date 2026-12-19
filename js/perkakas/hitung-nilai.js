@@ -534,7 +534,15 @@ function renderFractionPanel() {
     const symbols = ["(", ")", "+", "-", "×", ":", "/", "%"];
     const examples = ["(1 1/2 + 1/3) × 3/4", "2/3 + 3/4 : 1/2", "50% × 1 1/2 + 0,25"];
     fields = `
-      <p>Tulis soalnya seperti biasa. Tanda <strong>/</strong> untuk garis pecahan, <strong>:</strong> untuk pembagian. Persen pecahan tulis dengan kurung, contoh <strong>(1/2)%</strong>.</p>
+      <div class="expression-rules">
+        <strong>Aturan tulis:</strong>
+        <ul>
+          <li><strong>/</strong> untuk garis pecahan: <strong>3/4</strong>. Pecahan campuran: <strong>1 1/2</strong>.</li>
+          <li><strong>:</strong> untuk pembagian: <strong>3/4 : 1/2</strong>.</li>
+          <li>Kalau penyebutnya hitungan, pakai kurung: <strong>1/(2+3)</strong>. Tanpa kurung, <strong>1/2+3</strong> artinya <strong>(1/2)+3</strong>.</li>
+          <li>Persen pecahan pakai kurung: <strong>(1/2)%</strong>. Tulisan <strong>1/2%</strong> ditolak karena ambigu.</li>
+        </ul>
+      </div>
       ${field("Ekspresi Pecahan", `<input id="fraction-input" type="text" value="${escapeAttribute(state.input)}" autocomplete="off" spellcheck="false">`)}
       <div class="expression-tools" aria-label="Tombol simbol ekspresi">
         ${symbols.map((symbol) => `<button class="symbol-button" type="button" data-expression-symbol="${symbol}">${symbol}</button>`).join("")}

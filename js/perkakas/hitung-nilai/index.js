@@ -1,0 +1,54 @@
+import { selectInput } from "../../core/ui.js";
+import * as kategoriRataRata from "./rata-rata.js";
+import * as kategoriPersen from "./persen.js";
+import * as kategoriPecahan from "./pecahan/index.js";
+
+let pageContainer;
+
+const KATEGORI = {
+  "Hitung Nilai Rata-rata": kategoriRataRata,
+  "Hitung Nilai Persen": kategoriPersen,
+  "Hitung Nilai Pecahan": kategoriPecahan
+};
+const VALUE_TYPES = Object.keys(KATEGORI);
+
+let activeValueType = VALUE_TYPES[0];
+
+function captureCurrentState() {
+  for (const kategori of Object.values(KATEGORI)) kategori.captureState();
+}
+
+function renderValueCalculator() {
+  pageContainer.innerHTML = `
+    <h1 class="page-title">🎓 Hitung Nilai</h1>
+    <p class="page-intro">Pilih jenis hitungan yang kamu butuhkan: rata-rata, kejar target, persen, pecahan, dan nanti jenis hitungan nilai lainnya.</p>
+    ${selectInput("valueType", "Pilih Jenis Hitungan", VALUE_TYPES, activeValueType)}
+    <section class="panel" id="valuePanel"></section>`;
+  renderValuePanel();
+}
+
+function renderValuePanel() {
+  KATEGORI[activeValueType].renderPanel();
+}
+
+export const halamanHitungNilai = {
+  render(container) {
+    pageContainer = container;
+    renderValueCalculator();
+  },
+  onClick(event) {
+    KATEGORI[activeValueType].onClick?.(event, { captureAllState: captureCurrentState });
+  },
+  onChange(event) {
+    if (event.target.id === "valueType") {
+      captureCurrentState();
+      activeValueType = event.target.value;
+      renderValuePanel();
+    } else if (!KATEGORI[activeValueType].onChange?.(event)) {
+      captureCurrentState();
+    }
+  },
+  onInput() {
+    captureCurrentState();
+  }
+};

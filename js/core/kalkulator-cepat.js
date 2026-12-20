@@ -74,6 +74,8 @@ const state = {
   ),
   fractionMode: "dari-nilai",
   fractionInputs: {
+    "tambah-pecahan": { value: "1.000", numerator: "3", denominator: "4" },
+    "kurang-pecahan": { value: "1.000", numerator: "3", denominator: "4" },
     "dari-nilai": { value: "1.000", numerator: "3", denominator: "4" },
     "bagi-pecahan": { value: "10.000", numerator: "3", denominator: "4" }
   },
@@ -411,6 +413,12 @@ function calculatorHtml() {
 
       <div class="quick-calc-page" data-quick-page="pecahan" hidden>
         <div class="quick-calc-mode-row quick-calc-mode-row-compact" aria-label="Mode pecahan umum">
+          <button type="button" data-quick-fraction-mode="tambah-pecahan">
+            <strong>Nilai + pecahan</strong>
+          </button>
+          <button type="button" data-quick-fraction-mode="kurang-pecahan">
+            <strong>Nilai − pecahan</strong>
+          </button>
           <button type="button" data-quick-fraction-mode="dari-nilai">
             <strong>Pecahan × nilai</strong>
           </button>
@@ -830,15 +838,28 @@ function updateFractionResult() {
     return;
   }
 
-  const answer = state.fractionMode === "dari-nilai"
-    ? simplifyRational(
-        value.numerator * fraction.numerator,
-        value.denominator * fraction.denominator
-      )
-    : simplifyRational(
-        value.numerator * fraction.denominator,
-        value.denominator * fraction.numerator
-      );
+  let answer;
+  if (state.fractionMode === "tambah-pecahan") {
+    answer = simplifyRational(
+      value.numerator * fraction.denominator + fraction.numerator * value.denominator,
+      value.denominator * fraction.denominator
+    );
+  } else if (state.fractionMode === "kurang-pecahan") {
+    answer = simplifyRational(
+      value.numerator * fraction.denominator - fraction.numerator * value.denominator,
+      value.denominator * fraction.denominator
+    );
+  } else if (state.fractionMode === "dari-nilai") {
+    answer = simplifyRational(
+      value.numerator * fraction.numerator,
+      value.denominator * fraction.denominator
+    );
+  } else {
+    answer = simplifyRational(
+      value.numerator * fraction.denominator,
+      value.denominator * fraction.numerator
+    );
+  }
   const decimalValue = Number(answer.numerator) / Number(answer.denominator);
   if (!Number.isFinite(decimalValue)) {
     showError("Hasilnya terlalu besar untuk ditampilkan dengan aman bro.");
@@ -854,7 +875,11 @@ function updateFractionResult() {
   const valueText = formatRational(value);
   const fractionText = formatRational(fraction);
   const answerText = formatMixedRational(answer);
-  if (state.fractionMode === "dari-nilai") {
+  if (state.fractionMode === "tambah-pecahan") {
+    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} + ${fractionText} = ${answerText}</div>`;
+  } else if (state.fractionMode === "kurang-pecahan") {
+    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} − ${fractionText} = ${answerText}</div>`;
+  } else if (state.fractionMode === "dari-nilai") {
     result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${fractionText} = ${answerText}</div>`;
   } else {
     result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${formatRational({ numerator: fraction.denominator, denominator: fraction.numerator })} = ${answerText}</div>`;
@@ -957,7 +982,7 @@ export function bukaKalkulatorCepat(options = {}) {
   }
 
   if (options.tab === "pecahan") {
-    if (options.mode === "dari-nilai" || options.mode === "bagi-pecahan") {
+    if (["tambah-pecahan", "kurang-pecahan", "dari-nilai", "bagi-pecahan"].includes(options.mode)) {
       state.fractionMode = options.mode;
     }
     const inputs = state.fractionInputs[state.fractionMode];

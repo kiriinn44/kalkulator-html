@@ -438,6 +438,12 @@ input[type="range"] {
   background: #5275B8;
 }
 
+/* Caption tidak punya margin bawah, jadi tombol utama setelahnya
+   diberi jarak yang sama seperti tombol setelah field: 14px. */
+.caption + .primary-button {
+  margin-top: 14px;
+}
+
 .result {
   position: relative;
   margin-top: 16px;

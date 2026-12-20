@@ -1,6 +1,4 @@
-import { numberInput, selectInput, resultBox, showResult } from "../core/ui.js";
-
-let pageContainer;
+import { numberInput, selectInput, resultBox, showResult } from "../../core/ui.js";
 
 let activeInternetMode = "Kecepatan Internet ke MB/detik";
 
@@ -37,13 +35,18 @@ const INTERNET_USAGE_PRESETS = {
   "Lainnya / manual": null
 };
 
-function renderInternet() {
-  pageContainer.innerHTML = `
-    <h1 class="page-title">🌐 Internet &amp; Kuota</h1>
-    <p class="page-intro">Hitung kecepatan asli, waktu download, bagi WiFi, dan kuota habis berapa hari.</p>
+export function renderPanel() {
+  const panel = document.getElementById("valuePanel");
+  panel.innerHTML = `
+    <p>Hitung kecepatan asli, waktu download, bagi WiFi, dan kuota habis berapa hari.</p>
     ${selectInput("internetMode", "Pilih Hitungan Internet", INTERNET_MODES, activeInternetMode)}
-    <section class="panel" id="internetPanel"></section>`;
+    <section id="internetPanel"></section>`;
   renderInternetFields();
+}
+
+export function captureState() {
+  const mode = document.getElementById("internetMode");
+  if (mode) activeInternetMode = mode.value;
 }
 
 function internetNote(extra = "") {
@@ -286,28 +289,29 @@ function calculateInternet() {
     `${formatInternetNumber(totalQuota)} GB ÷ ${formatInternetNumber(dailyQuota)} GB/hari = ${formatInternetDays(days)} hari`);
 }
 
-export const halamanInternetKuota = {
-  render(container) {
-    pageContainer = container;
-    renderInternet();
-  },
-  onClick(event) {
-    const action = event.target.closest("[data-action]");
-    if (action && action.dataset.action === "calculate-internet") calculateInternet();
-  },
-  onChange(event) {
-    if (event.target.id === "internetMode") renderInternetFields();
-    if (event.target.id === "internetPreset") {
-      const presetSpeed = INTERNET_USAGE_PRESETS[event.target.value];
-      if (presetSpeed !== null) document.getElementById("internetUsageSpeed").value = presetSpeed;
-    }
-  },
-  onInput(event) {
-    if (event.target.id === "internetUsageSpeed") {
-      const preset = document.getElementById("internetPreset");
-      if (preset && INTERNET_USAGE_PRESETS[preset.value] !== Number(event.target.value)) {
-        preset.value = "Lainnya / manual";
-      }
+export function onClick(event) {
+  const action = event.target.closest("[data-action]");
+  if (action && action.dataset.action === "calculate-internet") calculateInternet();
+}
+
+export function onChange(event) {
+  if (event.target.id === "internetMode") {
+    renderInternetFields();
+    return true;
+  }
+  if (event.target.id === "internetPreset") {
+    const presetSpeed = INTERNET_USAGE_PRESETS[event.target.value];
+    if (presetSpeed !== null) document.getElementById("internetUsageSpeed").value = presetSpeed;
+    return true;
+  }
+  return false;
+}
+
+export function onInput(event) {
+  if (event.target.id === "internetUsageSpeed") {
+    const preset = document.getElementById("internetPreset");
+    if (preset && INTERNET_USAGE_PRESETS[preset.value] !== Number(event.target.value)) {
+      preset.value = "Lainnya / manual";
     }
   }
-};
+}

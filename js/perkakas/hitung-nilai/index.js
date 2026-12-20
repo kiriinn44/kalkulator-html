@@ -4,6 +4,9 @@ import * as kategoriPersen from "./persen.js";
 import * as kategoriPecahan from "./pecahan/index.js";
 import * as kategoriMembandingkan from "./membandingkan.js";
 import * as kategoriKecepatanInternet from "./kecepatan-internet.js";
+import * as kategoriCicilanBunga from "./cicilan-bunga.js";
+import * as kategoriListrikToken from "./listrik-token.js";
+import * as kategoriStatistik from "./statistik.js";
 
 let pageContainer;
 
@@ -12,7 +15,10 @@ const KATEGORI = {
   "Hitung Nilai Persen": kategoriPersen,
   "Hitung Nilai Pecahan": kategoriPecahan,
   "Hitung Nilai Membandingkan": kategoriMembandingkan,
-  "Hitung Nilai Kecepatan Internet": kategoriKecepatanInternet
+  "Hitung Nilai Kecepatan Internet": kategoriKecepatanInternet,
+  "Hitung Nilai Cicilan & Bunga": kategoriCicilanBunga,
+  "Hitung Nilai Listrik & Token": kategoriListrikToken,
+  "Hitung Nilai Statistik": kategoriStatistik
 };
 const VALUE_TYPES = Object.keys(KATEGORI);
 
@@ -25,7 +31,7 @@ function captureCurrentState() {
 function renderValueCalculator() {
   pageContainer.innerHTML = `
     <h1 class="page-title">🎓 Hitung Nilai</h1>
-    <p class="page-intro">Pilih jenis hitungan yang kamu butuhkan: rata-rata, kejar target, persen, pecahan, membandingkan, kecepatan internet, dan nanti jenis hitungan nilai lainnya.</p>
+    <p class="page-intro">Pilih jenis hitungan yang kamu butuhkan: rata-rata, kejar target, persen, pecahan, membandingkan, kecepatan internet, cicilan dan bunga, listrik dan token, statistik, dan nanti jenis hitungan nilai lainnya.</p>
     ${selectInput("valueType", "Pilih Jenis Hitungan", VALUE_TYPES, activeValueType)}
     <section class="panel" id="valuePanel"></section>`;
   renderValuePanel();

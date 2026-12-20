@@ -74,14 +74,9 @@ const state = {
   ),
   fractionMode: "dari-nilai",
   fractionInputs: {
-    "tambah-pecahan": { value: "1.000", numerator: "3", denominator: "4" },
-    "kurang-pecahan": { value: "1.000", numerator: "3", denominator: "4" },
     "dari-nilai": { value: "1.000", numerator: "3", denominator: "4" },
     "bagi-pecahan": { value: "10.000", numerator: "3", denominator: "4" }
   },
-  modalMode: "diskon",
-  modalCapital: "1.000.000",
-  modalPercents: { diskon: "20", untung: "25" },
   lastFocusedElement: null
 };
 
@@ -358,10 +353,6 @@ function calculatorHtml() {
           <span class="quick-calc-tab-icon">¾</span>
           <span>Pecahan<small>Umum</small></span>
         </button>
-        <button type="button" role="tab" data-quick-tab="modal">
-          <span class="quick-calc-tab-icon">🏷</span>
-          <span>Diskon<small>&amp; modal</small></span>
-        </button>
       </div>
 
       <div class="quick-calc-page" data-quick-page="hitung">
@@ -413,12 +404,6 @@ function calculatorHtml() {
 
       <div class="quick-calc-page" data-quick-page="pecahan" hidden>
         <div class="quick-calc-mode-row quick-calc-mode-row-compact" aria-label="Mode pecahan umum">
-          <button type="button" data-quick-fraction-mode="tambah-pecahan">
-            <strong>Nilai + pecahan</strong>
-          </button>
-          <button type="button" data-quick-fraction-mode="kurang-pecahan">
-            <strong>Nilai − pecahan</strong>
-          </button>
           <button type="button" data-quick-fraction-mode="dari-nilai">
             <strong>Pecahan × nilai</strong>
           </button>
@@ -454,43 +439,12 @@ function calculatorHtml() {
         <div class="quick-calc-result" id="quickFractionResult" aria-live="polite"></div>
       </div>
 
-      <div class="quick-calc-page" data-quick-page="modal" hidden>
-        <div class="quick-calc-mode-row" aria-label="Mode diskon dan modal">
-          <button type="button" data-quick-modal-mode="diskon">
-            <strong>🏷️ Diskon harga</strong>
-            <small>Harga turun sekian persen</small>
-          </button>
-          <button type="button" data-quick-modal-mode="untung">
-            <strong>📈 Untung modal</strong>
-            <small>Target harga jual</small>
-          </button>
-        </div>
-        <div class="quick-calc-field">
-          <label for="quickModalCapital">Harga awal / modal (Rp)</label>
-          <input id="quickModalCapital" type="text" inputmode="numeric" autocomplete="off">
-        </div>
-        <div class="quick-calc-field">
-          <label for="quickModalPercent" id="quickModalPercentLabel">Diskon (%)</label>
-          <input id="quickModalPercent" type="text" inputmode="decimal" autocomplete="off">
-        </div>
-        <div class="quick-calc-metrics">
-          <div class="quick-calc-metric">
-            <span id="quickModalFirstLabel">Potongan</span>
-            <strong id="quickModalFirstValue">Rp0</strong>
-          </div>
-          <div class="quick-calc-metric">
-            <span id="quickModalSecondLabel">Yang dibayar</span>
-            <strong id="quickModalSecondValue">Rp0</strong>
-          </div>
-        </div>
-        <div class="quick-calc-result" id="quickModalResult" aria-live="polite"></div>
-      </div>
     </section>
     <button class="quick-calc-floating" id="quickCalcFloating" type="button" aria-label="Buka Kalkulator Cepat" title="Kalkulator Cepat">🧮</button>`;
 }
 
 function setActiveTab(tab) {
-  if (!["hitung", "persen", "pecahan", "modal"].includes(tab)) return;
+  if (!["hitung", "persen", "pecahan"].includes(tab)) return;
   state.activeTab = tab;
   panel.querySelectorAll("[data-quick-tab]").forEach((button) => {
     const active = button.dataset.quickTab === tab;
@@ -838,28 +792,15 @@ function updateFractionResult() {
     return;
   }
 
-  let answer;
-  if (state.fractionMode === "tambah-pecahan") {
-    answer = simplifyRational(
-      value.numerator * fraction.denominator + fraction.numerator * value.denominator,
-      value.denominator * fraction.denominator
-    );
-  } else if (state.fractionMode === "kurang-pecahan") {
-    answer = simplifyRational(
-      value.numerator * fraction.denominator - fraction.numerator * value.denominator,
-      value.denominator * fraction.denominator
-    );
-  } else if (state.fractionMode === "dari-nilai") {
-    answer = simplifyRational(
-      value.numerator * fraction.numerator,
-      value.denominator * fraction.denominator
-    );
-  } else {
-    answer = simplifyRational(
-      value.numerator * fraction.denominator,
-      value.denominator * fraction.numerator
-    );
-  }
+  const answer = state.fractionMode === "dari-nilai"
+    ? simplifyRational(
+        value.numerator * fraction.numerator,
+        value.denominator * fraction.denominator
+      )
+    : simplifyRational(
+        value.numerator * fraction.denominator,
+        value.denominator * fraction.numerator
+      );
   const decimalValue = Number(answer.numerator) / Number(answer.denominator);
   if (!Number.isFinite(decimalValue)) {
     showError("Hasilnya terlalu besar untuk ditampilkan dengan aman bro.");
@@ -875,76 +816,18 @@ function updateFractionResult() {
   const valueText = formatRational(value);
   const fractionText = formatRational(fraction);
   const answerText = formatMixedRational(answer);
-  if (state.fractionMode === "tambah-pecahan") {
-    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} + ${fractionText} = ${answerText}</div>`;
-  } else if (state.fractionMode === "kurang-pecahan") {
-    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} − ${fractionText} = ${answerText}</div>`;
-  } else if (state.fractionMode === "dari-nilai") {
+  if (state.fractionMode === "dari-nilai") {
     result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${fractionText} = ${answerText}</div>`;
   } else {
     result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${formatRational({ numerator: fraction.denominator, denominator: fraction.numerator })} = ${answerText}</div>`;
   }
 }
 
-function renderModal() {
-  panel.querySelectorAll("[data-quick-modal-mode]").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.quickModalMode === state.modalMode);
-  });
-  panel.querySelector("#quickModalCapital").value = state.modalCapital;
-  panel.querySelector("#quickModalPercent").value = state.modalPercents[state.modalMode];
-  panel.querySelector("#quickModalPercentLabel").textContent =
-    state.modalMode === "diskon" ? "Diskon (%)" : "Target untung (%)";
-  updateModalResult();
-}
-
-function updateModalResult() {
-  const capital = parseIndonesianNumber(state.modalCapital);
-  const percent = parseIndonesianNumber(state.modalPercents[state.modalMode]);
-  const firstLabel = panel.querySelector("#quickModalFirstLabel");
-  const secondLabel = panel.querySelector("#quickModalSecondLabel");
-  const firstValue = panel.querySelector("#quickModalFirstValue");
-  const secondValue = panel.querySelector("#quickModalSecondValue");
-  const result = panel.querySelector("#quickModalResult");
-  const discount = state.modalMode === "diskon";
-
-  firstLabel.textContent = discount ? "Potongan" : "Untung";
-  secondLabel.textContent = discount ? "Yang dibayar" : "Harga jual";
-
-  if (!Number.isFinite(capital) || !Number.isFinite(percent) || capital < 0 || percent < 0 || (discount && percent > 100)) {
-    firstValue.textContent = "—";
-    secondValue.textContent = "—";
-    result.textContent = discount && percent > 100
-      ? "Diskon tidak boleh lebih dari 100% bro."
-      : "Isi modal dan persen yang valid, tidak negatif bro.";
-    result.classList.add("is-error");
-    return;
-  }
-
-  const amount = capital * percent / 100;
-  const finalValue = discount ? capital - amount : capital + amount;
-  if (!Number.isFinite(amount) || !Number.isFinite(finalValue)) {
-    firstValue.textContent = "—";
-    secondValue.textContent = "—";
-    result.textContent = "Hasilnya terlalu besar untuk dihitung dengan aman bro.";
-    result.classList.add("is-error");
-    return;
-  }
-
-  state.ans = finalValue;
-  firstValue.textContent = formatRupiah(amount);
-  secondValue.textContent = formatRupiah(finalValue);
-  result.innerHTML = discount
-    ? `Harga ${formatRupiah(capital)} diskon ${formatPlain(percent)}% → bayar <strong>${formatRupiah(finalValue)}</strong>.`
-    : `Modal ${formatRupiah(capital)} + untung ${formatPlain(percent)}% → harga jual <strong>${formatRupiah(finalValue)}</strong>.`;
-  result.classList.remove("is-error");
-}
-
 function focusActiveField() {
   const selectors = {
     hitung: "#quickCalcExpression",
     persen: "#quickPercentFirst",
-    pecahan: "#quickFractionValue",
-    modal: "#quickModalCapital"
+    pecahan: "#quickFractionValue"
   };
   panel.querySelector(selectors[state.activeTab])?.focus();
 }
@@ -982,7 +865,7 @@ export function bukaKalkulatorCepat(options = {}) {
   }
 
   if (options.tab === "pecahan") {
-    if (["tambah-pecahan", "kurang-pecahan", "dari-nilai", "bagi-pecahan"].includes(options.mode)) {
+    if (options.mode === "dari-nilai" || options.mode === "bagi-pecahan") {
       state.fractionMode = options.mode;
     }
     const inputs = state.fractionInputs[state.fractionMode];
@@ -992,14 +875,6 @@ export function bukaKalkulatorCepat(options = {}) {
     renderFraction();
   }
 
-  if (options.tab === "modal") {
-    if (options.mode === "diskon" || options.mode === "untung") state.modalMode = options.mode;
-    if (options.nilai !== undefined) state.modalCapital = formatInputNumber(Number(options.nilai));
-    if (options.persen !== undefined) {
-      state.modalPercents[state.modalMode] = formatInputNumber(Number(options.persen));
-    }
-    renderModal();
-  }
 
   setActiveTab(options.tab || state.activeTab);
   renderExpression();
@@ -1059,12 +934,6 @@ export function pasangKalkulatorCepat() {
       return;
     }
 
-    const modalButton = event.target.closest("[data-quick-modal-mode]");
-    if (modalButton) {
-      state.modalMode = modalButton.dataset.quickModalMode;
-      renderModal();
-      return;
-    }
 
     const action = event.target.closest("[data-quick-action]")?.dataset.quickAction;
     if (action === "close") tutupKalkulatorCepat();
@@ -1097,14 +966,6 @@ export function pasangKalkulatorCepat() {
     });
   });
 
-  panel.querySelector("#quickModalCapital").addEventListener("input", (event) => {
-    state.modalCapital = event.target.value;
-    updateModalResult();
-  });
-  panel.querySelector("#quickModalPercent").addEventListener("input", (event) => {
-    state.modalPercents[state.modalMode] = event.target.value;
-    updateModalResult();
-  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state.open) tutupKalkulatorCepat();
@@ -1114,5 +975,4 @@ export function pasangKalkulatorCepat() {
   renderExpression();
   renderPercent();
   renderFraction();
-  renderModal();
 }

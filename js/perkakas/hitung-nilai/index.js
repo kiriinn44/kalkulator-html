@@ -2,13 +2,15 @@ import { selectInput } from "../../core/ui.js";
 import * as kategoriRataRata from "./rata-rata.js";
 import * as kategoriPersen from "./persen.js";
 import * as kategoriPecahan from "./pecahan/index.js";
+import * as kategoriMembandingkan from "./membandingkan.js";
 
 let pageContainer;
 
 const KATEGORI = {
   "Hitung Nilai Rata-rata": kategoriRataRata,
   "Hitung Nilai Persen": kategoriPersen,
-  "Hitung Nilai Pecahan": kategoriPecahan
+  "Hitung Nilai Pecahan": kategoriPecahan,
+  "Hitung Nilai Membandingkan": kategoriMembandingkan
 };
 const VALUE_TYPES = Object.keys(KATEGORI);
 
@@ -21,7 +23,7 @@ function captureCurrentState() {
 function renderValueCalculator() {
   pageContainer.innerHTML = `
     <h1 class="page-title">🎓 Hitung Nilai</h1>
-    <p class="page-intro">Pilih jenis hitungan yang kamu butuhkan: rata-rata, kejar target, persen, pecahan, dan nanti jenis hitungan nilai lainnya.</p>
+    <p class="page-intro">Pilih jenis hitungan yang kamu butuhkan: rata-rata, kejar target, persen, pecahan, membandingkan, dan nanti jenis hitungan nilai lainnya.</p>
     ${selectInput("valueType", "Pilih Jenis Hitungan", VALUE_TYPES, activeValueType)}
     <section class="panel" id="valuePanel"></section>`;
   renderValuePanel();

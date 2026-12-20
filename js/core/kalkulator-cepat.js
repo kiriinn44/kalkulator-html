@@ -410,14 +410,12 @@ function calculatorHtml() {
       </div>
 
       <div class="quick-calc-page" data-quick-page="pecahan" hidden>
-        <div class="quick-calc-mode-row" aria-label="Mode pecahan umum">
+        <div class="quick-calc-mode-row quick-calc-mode-row-compact" aria-label="Mode pecahan umum">
           <button type="button" data-quick-fraction-mode="dari-nilai">
-            <strong>¾ dari nilai</strong>
-            <small>Contoh: 3/4 dari 1.000</small>
+            <strong>Pecahan × nilai</strong>
           </button>
           <button type="button" data-quick-fraction-mode="bagi-pecahan">
             <strong>Nilai : pecahan</strong>
-            <small>Contoh: 10.000 : 3/4</small>
           </button>
         </div>
         <div class="quick-calc-field">
@@ -857,11 +855,9 @@ function updateFractionResult() {
   const fractionText = formatRational(fraction);
   const answerText = formatMixedRational(answer);
   if (state.fractionMode === "dari-nilai") {
-    result.innerHTML = `${fractionText} dari ${valueText} = <strong>${answerText}</strong>` +
-      `<div class="quick-calc-formula">Cara: ${valueText} × ${fractionText} = ${answerText}</div>`;
+    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${fractionText} = ${answerText}</div>`;
   } else {
-    result.innerHTML = `${valueText} : ${fractionText} = <strong>${answerText}</strong>` +
-      `<div class="quick-calc-formula">Cara: ${valueText} × ${formatRational({ numerator: fraction.denominator, denominator: fraction.numerator })} = ${answerText}</div>`;
+    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${formatRational({ numerator: fraction.denominator, denominator: fraction.numerator })} = ${answerText}</div>`;
   }
 }
 

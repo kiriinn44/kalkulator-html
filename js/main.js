@@ -12,7 +12,10 @@ const sidebar = document.getElementById("sidebar");
 const sidebarResizer = document.getElementById("sidebarResizer");
 const collapseSidebarButton = document.getElementById("collapseSidebar");
 const expandSidebarButton = document.getElementById("expandSidebar");
+const mobileMenuButton = document.getElementById("mobileMenuButton");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 const appShell = document.getElementById("appShell");
+const mobileLayout = window.matchMedia("(max-width: 700px)");
 
 let activePage = "Beranda";
 
@@ -56,6 +59,7 @@ document.querySelectorAll(".nav-item[data-page]").forEach((button) => {
       setGroupOpen(navGroup, opened);
     });
     renderPage(page);
+    if (mobileLayout.matches) setMobileSidebarOpen(false);
   });
 });
 
@@ -72,7 +76,34 @@ pageContainer.addEventListener("input", (event) => {
   HALAMAN[activePage]?.onInput?.(event);
 });
 
+function setMobileSidebarOpen(open) {
+  sidebar.classList.toggle("mobile-open", open);
+  sidebarBackdrop.hidden = !open;
+  mobileMenuButton.setAttribute("aria-expanded", String(open));
+  document.body.classList.toggle("sidebar-open", open);
+}
+
+mobileMenuButton.addEventListener("click", () => {
+  setMobileSidebarOpen(!sidebar.classList.contains("mobile-open"));
+});
+
+sidebarBackdrop.addEventListener("click", () => setMobileSidebarOpen(false));
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && sidebar.classList.contains("mobile-open")) {
+    setMobileSidebarOpen(false);
+  }
+});
+
+mobileLayout.addEventListener("change", (event) => {
+  if (!event.matches) setMobileSidebarOpen(false);
+});
+
 collapseSidebarButton.addEventListener("click", () => {
+  if (mobileLayout.matches) {
+    setMobileSidebarOpen(false);
+    return;
+  }
   sidebar.hidden = true;
   sidebarResizer.hidden = true;
   expandSidebarButton.hidden = false;

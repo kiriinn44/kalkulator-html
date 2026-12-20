@@ -759,7 +759,7 @@ ol {
   right: 24px;
   bottom: 24px;
   z-index: 1000;
-  width: min(420px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
   overflow: auto;
   padding: 20px;
@@ -820,7 +820,7 @@ ol {
 
 .quick-calc-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.12fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
   margin: 16px 0;
   padding: 6px;
@@ -834,14 +834,16 @@ ol {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
   min-height: 52px;
-  padding: 8px 7px;
+  padding: 8px 5px;
   border: 1px solid transparent;
   border-radius: 13px;
   background: transparent;
   color: #AEBDD2;
   cursor: pointer;
+  font-size: 0.92rem;
   font-weight: 800;
   line-height: 1.12;
   text-align: left;
@@ -875,8 +877,8 @@ ol {
 .quick-calc-tab-icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   flex: 0 0 auto;
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 10px;
@@ -1230,9 +1232,12 @@ ol {
   }
 
   .quick-calc-tab-icon {
-    width: 27px;
-    height: 27px;
-    border-radius: 9px;
+    display: none;
+  }
+
+  .quick-calc-tabs button {
+    justify-content: center;
+    text-align: center;
   }
 
   .quick-calc-grid {
@@ -1243,4 +1248,23 @@ ol {
     right: 16px;
     bottom: 16px;
   }
+}
+
+
+.quick-calc-fraction-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.quick-calc-fraction-grid .quick-calc-field {
+  margin-top: 0;
+}
+
+.quick-calc-fraction-slash {
+  padding-bottom: 10px;
+  color: #82AAFF;
+  font-size: 1.5rem;
+  font-weight: 850;
 }

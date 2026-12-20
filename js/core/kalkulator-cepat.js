@@ -72,6 +72,11 @@ const state = {
       { first: config.defaultFirst, second: config.defaultSecond, result: "" }
     ])
   ),
+  fractionMode: "dari-nilai",
+  fractionInputs: {
+    "dari-nilai": { value: "1.000", numerator: "3", denominator: "4" },
+    "bagi-pecahan": { value: "10.000", numerator: "3", denominator: "4" }
+  },
   modalMode: "diskon",
   modalCapital: "1.000.000",
   modalPercents: { diskon: "20", untung: "25" },
@@ -347,6 +352,10 @@ function calculatorHtml() {
           <span class="quick-calc-tab-icon">%</span>
           <span>Persen<small>6 mode</small></span>
         </button>
+        <button type="button" role="tab" data-quick-tab="pecahan">
+          <span class="quick-calc-tab-icon">¾</span>
+          <span>Pecahan<small>Umum</small></span>
+        </button>
         <button type="button" role="tab" data-quick-tab="modal">
           <span class="quick-calc-tab-icon">🏷</span>
           <span>Diskon<small>&amp; modal</small></span>
@@ -400,6 +409,43 @@ function calculatorHtml() {
         <div class="quick-calc-result" id="quickPercentResult" aria-live="polite"></div>
       </div>
 
+      <div class="quick-calc-page" data-quick-page="pecahan" hidden>
+        <div class="quick-calc-mode-row quick-calc-mode-row-compact" aria-label="Mode pecahan umum">
+          <button type="button" data-quick-fraction-mode="dari-nilai">
+            <strong>Pecahan × nilai</strong>
+          </button>
+          <button type="button" data-quick-fraction-mode="bagi-pecahan">
+            <strong>Nilai : pecahan</strong>
+          </button>
+        </div>
+        <div class="quick-calc-field">
+          <label for="quickFractionValue">Nilai</label>
+          <input id="quickFractionValue" type="text" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="quick-calc-fraction-grid">
+          <div class="quick-calc-field">
+            <label for="quickFractionNumerator">Pembilang</label>
+            <input id="quickFractionNumerator" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+          <span class="quick-calc-fraction-slash" aria-hidden="true">/</span>
+          <div class="quick-calc-field">
+            <label for="quickFractionDenominator">Penyebut</label>
+            <input id="quickFractionDenominator" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+        </div>
+        <div class="quick-calc-metrics">
+          <div class="quick-calc-metric">
+            <span>Hasil</span>
+            <strong id="quickFractionDecimal">—</strong>
+          </div>
+          <div class="quick-calc-metric">
+            <span>Bentuk pecahan</span>
+            <strong id="quickFractionExact">—</strong>
+          </div>
+        </div>
+        <div class="quick-calc-result" id="quickFractionResult" aria-live="polite"></div>
+      </div>
+
       <div class="quick-calc-page" data-quick-page="modal" hidden>
         <div class="quick-calc-mode-row" aria-label="Mode diskon dan modal">
           <button type="button" data-quick-modal-mode="diskon">
@@ -436,7 +482,7 @@ function calculatorHtml() {
 }
 
 function setActiveTab(tab) {
-  if (!["hitung", "persen", "modal"].includes(tab)) return;
+  if (!["hitung", "persen", "pecahan", "modal"].includes(tab)) return;
   state.activeTab = tab;
   panel.querySelectorAll("[data-quick-tab]").forEach((button) => {
     const active = button.dataset.quickTab === tab;
@@ -645,6 +691,176 @@ function calculatePercent() {
   renderPercent();
 }
 
+
+function parseRational(rawValue) {
+  const cleaned = String(rawValue ?? "")
+    .trim()
+    .replace(/^rp\s*/i, "")
+    .replace(/\s+/g, "");
+  if (!cleaned || !Number.isFinite(parseIndonesianNumber(cleaned))) return null;
+
+  let sign = 1n;
+  let text = cleaned;
+  if (text.startsWith("-")) {
+    sign = -1n;
+    text = text.slice(1);
+  } else if (text.startsWith("+")) {
+    text = text.slice(1);
+  }
+
+  if (text.includes(",")) {
+    text = text.replaceAll(".", "").replace(",", ".");
+  } else if (/^\d{1,3}(?:\.\d{3})+$/.test(text)) {
+    text = text.replaceAll(".", "");
+  }
+  if (!/^\d+(?:\.\d*)?$/.test(text)) return null;
+
+  const [whole, fraction = ""] = text.split(".");
+  const denominator = 10n ** BigInt(fraction.length);
+  const numerator = sign * BigInt(`${whole}${fraction}` || "0");
+  return simplifyRational(numerator, denominator);
+}
+
+function greatestCommonDivisor(first, second) {
+  let a = first < 0n ? -first : first;
+  let b = second < 0n ? -second : second;
+  while (b !== 0n) {
+    [a, b] = [b, a % b];
+  }
+  return a || 1n;
+}
+
+function simplifyRational(numerator, denominator) {
+  if (denominator === 0n) return null;
+  let n = numerator;
+  let d = denominator;
+  if (d < 0n) {
+    n = -n;
+    d = -d;
+  }
+  const divisor = greatestCommonDivisor(n, d);
+  return { numerator: n / divisor, denominator: d / divisor };
+}
+
+function formatBigInt(value) {
+  return value.toLocaleString("id-ID");
+}
+
+function formatRational(rational) {
+  if (rational.denominator === 1n) return formatBigInt(rational.numerator);
+  return `${formatBigInt(rational.numerator)}/${formatBigInt(rational.denominator)}`;
+}
+
+function formatMixedRational(rational) {
+  const { numerator, denominator } = rational;
+  if (denominator === 1n) return formatBigInt(numerator);
+  const sign = numerator < 0n ? "-" : "";
+  const absolute = numerator < 0n ? -numerator : numerator;
+  const whole = absolute / denominator;
+  const remainder = absolute % denominator;
+  if (whole === 0n || remainder === 0n) return formatRational(rational);
+  return `${sign}${formatBigInt(whole)} ${formatBigInt(remainder)}/${formatBigInt(denominator)}`;
+}
+
+function isTerminatingDecimal(rational) {
+  let denominator = rational.denominator;
+  while (denominator % 2n === 0n) denominator /= 2n;
+  while (denominator % 5n === 0n) denominator /= 5n;
+  return denominator === 1n;
+}
+
+function captureFractionInputs() {
+  const inputs = state.fractionInputs[state.fractionMode];
+  inputs.value = panel.querySelector("#quickFractionValue").value;
+  inputs.numerator = panel.querySelector("#quickFractionNumerator").value;
+  inputs.denominator = panel.querySelector("#quickFractionDenominator").value;
+}
+
+function renderFraction() {
+  const inputs = state.fractionInputs[state.fractionMode];
+  panel.querySelectorAll("[data-quick-fraction-mode]").forEach((button) => {
+    button.classList.toggle("is-active", button.dataset.quickFractionMode === state.fractionMode);
+  });
+  panel.querySelector("#quickFractionValue").value = inputs.value;
+  panel.querySelector("#quickFractionNumerator").value = inputs.numerator;
+  panel.querySelector("#quickFractionDenominator").value = inputs.denominator;
+  updateFractionResult();
+}
+
+function updateFractionResult() {
+  const inputs = state.fractionInputs[state.fractionMode];
+  const decimal = panel.querySelector("#quickFractionDecimal");
+  const exact = panel.querySelector("#quickFractionExact");
+  const result = panel.querySelector("#quickFractionResult");
+  const value = parseRational(inputs.value);
+  const numerator = parseRational(inputs.numerator);
+  const denominator = parseRational(inputs.denominator);
+
+  const showError = (message) => {
+    decimal.textContent = "—";
+    exact.textContent = "—";
+    result.textContent = message;
+    result.classList.add("is-error");
+  };
+
+  if (!inputs.value.trim() || !inputs.numerator.trim() || !inputs.denominator.trim()) {
+    showError("Isi nilai, pembilang, dan penyebutnya dulu bro.");
+    return;
+  }
+  if (!value || !numerator || !denominator) {
+    showError("Angkanya belum valid bro. Periksa lagi isi kolomnya.");
+    return;
+  }
+  if (denominator.numerator === 0n) {
+    showError("Penyebut tidak boleh 0 bro.");
+    return;
+  }
+
+  // Pecahan yang dipakai = (pembilang / penyebut), dihitung eksak.
+  const fraction = simplifyRational(
+    numerator.numerator * denominator.denominator,
+    numerator.denominator * denominator.numerator
+  );
+  if (!fraction) {
+    showError("Penyebut tidak boleh 0 bro.");
+    return;
+  }
+  if (state.fractionMode === "bagi-pecahan" && fraction.numerator === 0n) {
+    showError("Tidak bisa dibagi pecahan 0 bro.");
+    return;
+  }
+
+  const answer = state.fractionMode === "dari-nilai"
+    ? simplifyRational(
+        value.numerator * fraction.numerator,
+        value.denominator * fraction.denominator
+      )
+    : simplifyRational(
+        value.numerator * fraction.denominator,
+        value.denominator * fraction.numerator
+      );
+  const decimalValue = Number(answer.numerator) / Number(answer.denominator);
+  if (!Number.isFinite(decimalValue)) {
+    showError("Hasilnya terlalu besar untuk ditampilkan dengan aman bro.");
+    return;
+  }
+
+  state.ans = decimalValue;
+  const approximate = !isTerminatingDecimal(answer);
+  decimal.textContent = `${approximate ? "≈" : ""}${formatPlain(decimalValue)}`;
+  exact.textContent = formatMixedRational(answer);
+  result.classList.remove("is-error");
+
+  const valueText = formatRational(value);
+  const fractionText = formatRational(fraction);
+  const answerText = formatMixedRational(answer);
+  if (state.fractionMode === "dari-nilai") {
+    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${fractionText} = ${answerText}</div>`;
+  } else {
+    result.innerHTML = `<div class="quick-calc-formula">Cara: ${valueText} × ${formatRational({ numerator: fraction.denominator, denominator: fraction.numerator })} = ${answerText}</div>`;
+  }
+}
+
 function renderModal() {
   panel.querySelectorAll("[data-quick-modal-mode]").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.quickModalMode === state.modalMode);
@@ -702,6 +918,7 @@ function focusActiveField() {
   const selectors = {
     hitung: "#quickCalcExpression",
     persen: "#quickPercentFirst",
+    pecahan: "#quickFractionValue",
     modal: "#quickModalCapital"
   };
   panel.querySelector(selectors[state.activeTab])?.focus();
@@ -737,6 +954,17 @@ export function bukaKalkulatorCepat(options = {}) {
     if (options.persen !== undefined) inputs.second = formatInputNumber(Number(options.persen));
     renderPercent();
     if (options.nilai !== undefined || options.persen !== undefined) calculatePercent();
+  }
+
+  if (options.tab === "pecahan") {
+    if (options.mode === "dari-nilai" || options.mode === "bagi-pecahan") {
+      state.fractionMode = options.mode;
+    }
+    const inputs = state.fractionInputs[state.fractionMode];
+    if (options.nilai !== undefined) inputs.value = formatInputNumber(Number(options.nilai));
+    if (options.pembilang !== undefined) inputs.numerator = formatInputNumber(Number(options.pembilang));
+    if (options.penyebut !== undefined) inputs.denominator = formatInputNumber(Number(options.penyebut));
+    renderFraction();
   }
 
   if (options.tab === "modal") {
@@ -798,6 +1026,14 @@ export function pasangKalkulatorCepat() {
       return;
     }
 
+    const fractionButton = event.target.closest("[data-quick-fraction-mode]");
+    if (fractionButton) {
+      captureFractionInputs();
+      state.fractionMode = fractionButton.dataset.quickFractionMode;
+      renderFraction();
+      return;
+    }
+
     const modalButton = event.target.closest("[data-quick-modal-mode]");
     if (modalButton) {
       state.modalMode = modalButton.dataset.quickModalMode;
@@ -829,6 +1065,13 @@ export function pasangKalkulatorCepat() {
   panel.querySelector("#quickPercentFirst").addEventListener("input", capturePercentInputs);
   panel.querySelector("#quickPercentSecond").addEventListener("input", capturePercentInputs);
 
+  ["#quickFractionValue", "#quickFractionNumerator", "#quickFractionDenominator"].forEach((selector) => {
+    panel.querySelector(selector).addEventListener("input", () => {
+      captureFractionInputs();
+      updateFractionResult();
+    });
+  });
+
   panel.querySelector("#quickModalCapital").addEventListener("input", (event) => {
     state.modalCapital = event.target.value;
     updateModalResult();
@@ -845,5 +1088,6 @@ export function pasangKalkulatorCepat() {
   setActiveTab(state.activeTab);
   renderExpression();
   renderPercent();
+  renderFraction();
   renderModal();
 }

@@ -4,7 +4,7 @@ import { halamanGeometri } from "./cabang/geometri.js";
 import { halamanKonverterSatuan } from "./perkakas/konverter-satuan.js";
 import { halamanKonverterUang } from "./perkakas/konverter-uang.js";
 import { halamanInternetKuota } from "./perkakas/internet-kuota.js";
-import { halamanKalkulatorDiskon } from "./perkakas/kalkulator-diskon.js";
+import { halamanKalkulatorDiskonUntung } from "./perkakas/kalkulator-diskon.js";
 import { halamanHitungNilai } from "./perkakas/hitung-nilai/index.js";
 import { pasangKalkulatorCepat } from "./core/kalkulator-cepat.js";
 
@@ -25,7 +25,7 @@ const HALAMAN = {
   "Konverter Satuan": halamanKonverterSatuan,
   "Konverter Uang": halamanKonverterUang,
   "Internet & Kuota": halamanInternetKuota,
-  "Kalkulator Diskon": halamanKalkulatorDiskon,
+  "Kalkulator Diskon & Untung": halamanKalkulatorDiskonUntung,
   "Hitung Nilai": halamanHitungNilai
 };
 

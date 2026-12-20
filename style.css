@@ -336,6 +336,25 @@ h3 {
   gap: 16px;
 }
 
+.compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  column-gap: 14px;
+}
+
+.compare-field {
+  margin: 8px 0;
+}
+
+.compare-equals {
+  padding-bottom: 10px;
+  color: #82AAFF;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 42px;
+}
+
 .field {
   display: grid;
   gap: 7px;

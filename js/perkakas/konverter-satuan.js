@@ -1,7 +1,9 @@
 import { numberInput, selectInput, resultBox, showResult, currentNumber } from "../core/ui.js";
 import { formatFixed, formatConverterNumber } from "../core/format.js";
+import { bukaKalkulatorCepat } from "../core/kalkulator-cepat.js";
 
 let pageContainer;
+let hasilKonversiTerakhir = null;
 
 const TEMPERATURE_UNITS = ["Celcius (°C)", "Fahrenheit (°F)", "Reamur (°R)", "Kelvin (K)"];
 
@@ -253,9 +255,11 @@ function convertFactor(type) {
     return;
   }
 
+  hasilKonversiTerakhir = { nilai: answer, format: "rupiah" };
   showResult("unitResult", "success", `
     <strong>${formatConverterNumber(value)} ${from} = ${formatConverterNumber(answer)} ${to}</strong>
-    <p class="caption">Penjelasan: ${formatConverterNumber(value)} ${from} diubah dulu ke ${converter.baseUnit}, lalu diubah ke ${to}.</p>`);
+    <p class="caption">Penjelasan: ${formatConverterNumber(value)} ${from} diubah dulu ke ${converter.baseUnit}, lalu diubah ke ${to}.</p>
+    <button class="quick-calc-continue" type="button" data-action="continue-calculator">🧮 Hitung lanjut</button>`);
 }
 
 function toCelsius(value, unit) {
@@ -280,8 +284,9 @@ function convertTemperature() {
   const to = document.getElementById("temperatureTo").value;
   const answer = fromCelsius(toCelsius(value, from), to);
   const belowAbsoluteZero = to === "Kelvin (K)" && answer < 0;
+  hasilKonversiTerakhir = { nilai: answer, format: "biasa" };
   showResult("unitResult", belowAbsoluteZero ? "warning" : "success",
-    `${value} ${from} = ${formatFixed(answer, 2)} ${to}${belowAbsoluteZero ? "<p>Perhatian: Suhu Kelvin tidak bisa di bawah 0 K (nol mutlak).</p>" : ""}`);
+    `${value} ${from} = ${formatFixed(answer, 2)} ${to}${belowAbsoluteZero ? "<p>Perhatian: Suhu Kelvin tidak bisa di bawah 0 K (nol mutlak).</p>" : ""}<p><button class="quick-calc-continue" type="button" data-action="continue-calculator">🧮 Hitung lanjut</button></p>`);
 }
 
 export const halamanKonverterSatuan = {
@@ -294,6 +299,14 @@ export const halamanKonverterSatuan = {
     if (!action) return;
     if (action.dataset.action === "convert-factor") convertFactor(action.dataset.converter);
     else if (action.dataset.action === "convert-temperature") convertTemperature();
+    else if (action.dataset.action === "continue-calculator" && hasilKonversiTerakhir) {
+      const nilai = formatConverterNumber(hasilKonversiTerakhir.nilai);
+      bukaKalkulatorCepat({
+        tab: "hitung",
+        ekspresi: `${hasilKonversiTerakhir.nilai < 0 ? `(${nilai})` : nilai} × `,
+        format: hasilKonversiTerakhir.format
+      });
+    }
   },
   onChange(event) {
     if (event.target.id === "converterType") renderConverterFields();

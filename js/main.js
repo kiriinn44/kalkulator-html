@@ -6,6 +6,7 @@ import { halamanKonverterUang } from "./perkakas/konverter-uang.js";
 import { halamanInternetKuota } from "./perkakas/internet-kuota.js";
 import { halamanKalkulatorDiskon } from "./perkakas/kalkulator-diskon.js";
 import { halamanHitungNilai } from "./perkakas/hitung-nilai/index.js";
+import { pasangKalkulatorCepat } from "./core/kalkulator-cepat.js";
 
 const pageContainer = document.getElementById("pageContainer");
 const sidebar = document.getElementById("sidebar");
@@ -109,3 +110,4 @@ document.addEventListener("mouseup", () => {
 });
 
 renderPage(activePage);
+pasangKalkulatorCepat();

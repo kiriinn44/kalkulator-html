@@ -21,10 +21,10 @@ const ELECTRICITY_MODES = {
     ]
   },
   "Token Jadi Berapa kWh": {
-    description: "Hitung kWh yang didapat dari nominal token setelah biaya admin dan pajak yang dihitung dari nilai listriknya.",
+    description: "Hitung kWh yang didapat dari nominal token setelah biaya admin yang dipotong dari nominal dan pajak dari nilai listriknya.",
     fields: [
       ["electricityToken", "Nominal Token (Rp)", "100000"],
-      ["electricityAdminFee", "Biaya Admin (Rp)", "2500"],
+      ["electricityAdminFee", "Biaya Admin yang Dipotong dari Nominal (Rp)", "2500"],
       ["electricityTax", "Pajak dari Nilai Listrik (%)", "0"],
       ["electricityTariff", "Tarif per kWh (Rp)", "1500"]
     ]
@@ -70,7 +70,7 @@ export function renderPanel() {
     <div class="field-grid">
       ${config.fields.map(([id, label]) => textNumberInput(id, label, state.values[id])).join("")}
     </div>
-    <p class="caption">Isi tarif sesuai golongan listrikmu. Daya alat adalah daya saat bekerja; alat seperti AC dan kulkas bisa naik-turun, jadi hasilnya perkiraan.</p>
+    <p class="caption">Isi tarif sesuai golongan listrikmu. Daya alat adalah daya saat bekerja; alat seperti AC dan kulkas bisa naik-turun, jadi hasilnya perkiraan.${activeElectricityMode === "Token Jadi Berapa kWh" ? " Isi biaya admin 0 bila admin dibayar terpisah dari nominal token." : ""}</p>
     <button class="primary-button" type="button" data-action="calculate-electricity">Hitung Listrik</button>
     <div id="electricityResult">${savedResult(state.result)}</div>`;
 }
@@ -162,7 +162,7 @@ function calculateElectricity() {
       <div class="metrics">
         ${metric("Token yang Didapat", `${formatIndonesianNumber(kwh)} kWh`)}
         ${metric("Uang untuk Listrik", formatRupiah(electricityMoney))}
-        ${metric("Biaya Admin", formatRupiah(adminFee))}
+        ${metric("Admin Dipotong dari Nominal", formatRupiah(adminFee))}
         ${metric("Pajak dari Nilai Listrik", formatRupiah(taxMoney))}
       </div>
       <details><summary>Lihat cara ngitungnya</summary>

@@ -152,8 +152,7 @@ function calculateStatistics() {
     median,
     quartiles.first,
     quartiles.third,
-    populationDeviation,
-    sampleDeviation ?? 0
+    populationDeviation
   ];
   if (!numericResults.every(Number.isFinite)) {
     showStatisticsResult("error", "Datanya terlalu besar untuk dihitung dengan aman bro. Coba angka yang lebih kecil.");
@@ -193,7 +192,7 @@ function calculateStatistics() {
       ${metric("Kuartil 3 (Q3)", formatIndonesianNumber(quartiles.third))}
       ${metric("Jangkauan Antarkuartil (IQR)", Number.isFinite(interquartileRange) ? formatIndonesianNumber(interquartileRange) : "Terlalu besar")}
       ${metric("Simpangan Baku Populasi", formatIndonesianNumber(populationDeviation))}
-      ${metric("Simpangan Baku Sampel", sampleDeviation === null ? "Perlu minimal 2 data" : formatIndonesianNumber(sampleDeviation))}
+      ${metric("Simpangan Baku Sampel", sampleDeviation === null ? "Perlu minimal 2 data" : Number.isFinite(sampleDeviation) ? formatIndonesianNumber(sampleDeviation) : "Terlalu besar")}
     </div>
     <div class="conversion-table" aria-label="Tabel frekuensi data">
       <div class="conversion-row conversion-head"><span>Nilai</span><span>Frekuensi</span><span>Bagian Data</span></div>

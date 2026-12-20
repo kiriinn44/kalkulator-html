@@ -11,14 +11,16 @@ import {
 // flat (bunga selalu dari pokok awal) dan efektif/anuitas
 // (bunga dari sisa pokok, angsuran tetap).
 const LOAN_MODES = {
-  "Bunga Flat": "Bunga tiap bulan dihitung dari pokok awal, jadi bunga bulanannya tetap. Cara ini sering dipakai kredit kendaraan dan sebagian pinjaman.",
-  "Anuitas (Bunga dari Sisa Pokok)": "Bunga tiap bulan dihitung dari sisa pokok. Angsuran tetap, tetapi porsi bunga mengecil dan porsi pokok membesar. Cara ini umum untuk KPR dan pinjaman bank."
+  "Bunga Flat": "Bunga tiap bulan dihitung dari pokok awal, jadi bunga bulanannya tetap. Cara ini sering dipakai paylater, kredit kendaraan, dan sebagian pinjaman; bunganya lazim ditulis per bulan.",
+  "Anuitas (Bunga dari Sisa Pokok)": "Bunga tiap bulan dihitung dari sisa pokok. Angsuran tetap, tetapi porsi bunga mengecil dan porsi pokok membesar. Cara ini umum untuk KPR dan pinjaman bank; bunganya lazim ditulis per tahun."
 };
+
+const LOAN_RATE_PERIODS = ["% per Bulan", "% per Tahun"];
 
 const LOAN_FIELDS = [
   ["loanPrice", "Harga Barang / Nilai Awal (Rp)"],
   ["loanDownPayment", "Uang Muka / DP (Rp)"],
-  ["loanRate", "Bunga per Tahun (%)"],
+  ["loanRate", "Bunga (%)"],
   ["loanTenor", "Tenor (bulan)"],
   ["loanAdminFee", "Biaya Admin Awal (Rp, opsional)"]
 ];
@@ -28,9 +30,15 @@ let activeLoanMode = Object.keys(LOAN_MODES)[0];
 const loanInputs = {
   loanPrice: "12000000",
   loanDownPayment: "2000000",
-  loanRate: "12",
   loanTenor: "12",
   loanAdminFee: "0"
+};
+
+// Angka bunga disimpan per cara bunga karena patokan umumnya beda:
+// flat/paylater lazim per bulan, anuitas bank lazim per tahun.
+const loanRateState = {
+  "Bunga Flat": { value: "1", period: "% per Bulan" },
+  "Anuitas (Bunga dari Sisa Pokok)": { value: "12", period: "% per Tahun" }
 };
 
 const loanResults = Object.fromEntries(
@@ -40,8 +48,12 @@ const loanResults = Object.fromEntries(
 export function captureState() {
   for (const [id] of LOAN_FIELDS) {
     const input = document.getElementById(id);
-    if (input) loanInputs[id] = input.value;
+    if (!input) continue;
+    if (id === "loanRate") loanRateState[activeLoanMode].value = input.value;
+    else loanInputs[id] = input.value;
   }
+  const period = document.getElementById("loanRatePeriod");
+  if (period) loanRateState[activeLoanMode].period = period.value;
 }
 
 export function renderPanel() {
@@ -51,7 +63,12 @@ export function renderPanel() {
     <p>${LOAN_MODES[activeLoanMode]}</p>
     ${selectInput("loanMode", "Pilih Cara Bunga", Object.keys(LOAN_MODES), activeLoanMode)}
     <div class="field-grid">
-      ${LOAN_FIELDS.map(([id, label]) => textNumberInput(id, label, loanInputs[id])).join("")}
+      ${textNumberInput("loanPrice", "Harga Barang / Nilai Awal (Rp)", loanInputs.loanPrice)}
+      ${textNumberInput("loanDownPayment", "Uang Muka / DP (Rp)", loanInputs.loanDownPayment)}
+      ${textNumberInput("loanRate", "Bunga (%)", loanRateState[activeLoanMode].value)}
+      ${selectInput("loanRatePeriod", "Satuan Bunga", LOAN_RATE_PERIODS, loanRateState[activeLoanMode].period)}
+      ${textNumberInput("loanTenor", "Tenor (bulan)", loanInputs.loanTenor)}
+      ${textNumberInput("loanAdminFee", "Biaya Admin Awal (Rp, opsional)", loanInputs.loanAdminFee)}
     </div>
     <p class="caption">Pokok yang dicicil = harga/nilai awal − DP. Angka boleh ditulis seperti 12.000.000. Isi DP dan biaya admin 0 bila tidak ada. Hasil ini perkiraan: asuransi, denda, bunga mengambang, dan pembulatan lembaga pembiayaan tidak ikut dihitung.</p>
     <button class="primary-button" type="button" data-action="calculate-loan">Hitung Cicilan</button>
@@ -70,17 +87,18 @@ function metric(label, value) {
 function calculateLoan() {
   captureState();
 
-  if (LOAN_FIELDS.some(([id]) => loanInputs[id].trim() === "")) {
+  if (LOAN_FIELDS.some(([id]) => (id === "loanRate" ? loanRateState[activeLoanMode].value : loanInputs[id]).trim() === "")) {
     showLoanResult("warning", "Isi semua kolomnya dulu bro. DP dan biaya admin boleh diisi 0.");
     return;
   }
 
   const price = parseIndonesianNumber(loanInputs.loanPrice);
   const downPayment = parseIndonesianNumber(loanInputs.loanDownPayment);
-  const annualRate = parseIndonesianNumber(loanInputs.loanRate);
+  const rate = parseIndonesianNumber(loanRateState[activeLoanMode].value);
+  const ratePeriod = loanRateState[activeLoanMode].period;
   const tenor = parseIndonesianNumber(loanInputs.loanTenor);
   const adminFee = parseIndonesianNumber(loanInputs.loanAdminFee);
-  const values = [price, downPayment, annualRate, tenor, adminFee];
+  const values = [price, downPayment, rate, tenor, adminFee];
 
   if (!values.every(Number.isFinite)) {
     showLoanResult("error", "Angkanya belum valid bro. Periksa lagi isi kolomnya.");
@@ -90,8 +108,8 @@ function calculateLoan() {
     showLoanResult("error", "Harga/pinjaman harus lebih dari 0 dan DP harus lebih kecil dari harga bro.");
     return;
   }
-  if (annualRate < 0 || annualRate > 100) {
-    showLoanResult("error", "Bunga per tahun harus antara 0% sampai 100% bro.");
+  if (rate < 0 || rate > 100) {
+    showLoanResult("error", "Bunga harus antara 0% sampai 100% bro.");
     return;
   }
   if (!Number.isInteger(tenor) || tenor < 1 || tenor > 600) {
@@ -104,7 +122,8 @@ function calculateLoan() {
   }
 
   const principal = price - downPayment;
-  const monthlyRate = annualRate / 100 / 12;
+  const monthlyRate = ratePeriod === "% per Bulan" ? rate / 100 : rate / 100 / 12;
+  const monthlyRatePercent = monthlyRate * 100;
   let monthlyPayment;
   let totalInterest;
   let formula;
@@ -115,7 +134,7 @@ function calculateLoan() {
     const monthlyInterest = principal * monthlyRate;
     monthlyPayment = monthlyPrincipal + monthlyInterest;
     totalInterest = monthlyInterest * tenor;
-    formula = `Pokok ${formatRupiah(principal)} ÷ ${formatIndonesianNumber(tenor, 0)} = ${formatRupiah(monthlyPrincipal)} per bulan. Bunga ${formatRupiah(principal)} × ${formatIndonesianNumber(annualRate)}% ÷ 12 = ${formatRupiah(monthlyInterest)} per bulan.`;
+    formula = `Pokok ${formatRupiah(principal)} ÷ ${formatIndonesianNumber(tenor, 0)} = ${formatRupiah(monthlyPrincipal)} per bulan. Bunga ${formatRupiah(principal)} × ${formatIndonesianNumber(monthlyRatePercent)}% per bulan = ${formatRupiah(monthlyInterest)} per bulan.`;
     detail = `Angsuran tetap terdiri dari pokok ${formatRupiah(monthlyPrincipal)} + bunga ${formatRupiah(monthlyInterest)} tiap bulan.`;
   } else {
     monthlyPayment = monthlyRate === 0
@@ -134,7 +153,7 @@ function calculateLoan() {
 
     formula = monthlyRate === 0
       ? `Bunga 0%, jadi angsuran = pokok ${formatRupiah(principal)} ÷ ${formatIndonesianNumber(tenor, 0)} bulan.`
-      : `Bunga bulanan = ${formatIndonesianNumber(annualRate)}% ÷ 12 = ${formatIndonesianNumber(annualRate / 12)}%. Angsuran anuitas dihitung dari pokok ${formatRupiah(principal)}, bunga bulanan itu, dan tenor ${formatIndonesianNumber(tenor, 0)} bulan.`;
+      : `Bunga bulanan = ${formatIndonesianNumber(monthlyRatePercent)}%${ratePeriod === "% per Tahun" ? ` (dari ${formatIndonesianNumber(rate)}% per tahun ÷ 12)` : ""}. Angsuran anuitas dihitung dari pokok ${formatRupiah(principal)}, bunga bulanan itu, dan tenor ${formatIndonesianNumber(tenor, 0)} bulan.`;
     detail = tenor === 1
       ? `Satu-satunya angsuran terdiri dari pokok ${formatRupiah(firstPrincipal)} + bunga ${formatRupiah(firstInterest)}.`
       : `Bulan pertama: pokok ${formatRupiah(firstPrincipal)} + bunga ${formatRupiah(firstInterest)}. Bulan terakhir: pokok ${formatRupiah(lastPrincipal)} + bunga ${formatRupiah(lastInterest)}.`;
@@ -167,6 +186,15 @@ export function onClick(event) {
 }
 
 export function onChange(event) {
+  if (event.target.id === "loanRatePeriod") {
+    captureState();
+    for (const mode of Object.keys(loanResults)) {
+      loanResults[mode] = { type: "", html: "" };
+    }
+    const result = document.getElementById("loanResult");
+    if (result) result.innerHTML = "";
+    return true;
+  }
   if (event.target.id !== "loanMode") return false;
   captureState();
   activeLoanMode = event.target.value;

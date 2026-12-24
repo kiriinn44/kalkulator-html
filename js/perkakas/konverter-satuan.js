@@ -4,6 +4,13 @@ import { bukaKalkulatorCepat } from "../core/kalkulator-cepat.js";
 
 let pageContainer;
 let hasilKonversiTerakhir = null;
+let pixelState = {
+  value: 21,
+  from: "Centimeter (cm)",
+  to: "Piksel (px)",
+  dpiPreset: "96",
+  customDpi: 300
+};
 
 const TEMPERATURE_UNITS = ["Celcius (°C)", "Fahrenheit (°F)", "Reamur (°R)", "Kelvin (K)"];
 
@@ -182,6 +189,23 @@ const FACTOR_CONVERTERS = {
   }
 };
 
+const PIXEL_UNITS = [
+  "Milimeter (mm)",
+  "Centimeter (cm)",
+  "Meter (m)",
+  "Inci / Inch (in)",
+  "Kaki / Feet (ft)",
+  "Piksel (px)"
+];
+
+const DPI_OPTIONS = [
+  "72",
+  "96",
+  "150",
+  "300",
+  "Isi sendiri"
+];
+
 const CONVERTER_TYPES = [
   "Satuan Panjang",
   "Satuan Massa / Berat",
@@ -191,13 +215,99 @@ const CONVERTER_TYPES = [
   "Satuan Luas",
   "Satuan Kecepatan",
   "Satuan Kuota",
-  "Satuan Jumlah"
+  "Satuan Jumlah",
+  "Satuan Piksel & Cetak"
 ];
+
+
+function capturePixelState() {
+  const valueInput = document.getElementById("pixelValue");
+  if (!valueInput) return;
+  pixelState = {
+    value: valueInput.value,
+    from: document.getElementById("pixelFrom").value,
+    to: document.getElementById("pixelTo").value,
+    dpiPreset: document.getElementById("pixelDpiPreset").value,
+    customDpi: document.getElementById("pixelCustomDpi")?.value ?? pixelState.customDpi
+  };
+}
+
+function selectedPixelDpi() {
+  return pixelState.dpiPreset === "Isi sendiri"
+    ? Number(pixelState.customDpi)
+    : Number(pixelState.dpiPreset);
+}
+
+function renderPixelConverter(panel) {
+  const customDpiField = pixelState.dpiPreset === "Isi sendiri"
+    ? numberInput("pixelCustomDpi", "DPI Isi Sendiri", pixelState.customDpi, { min: 1, max: 10000, step: 1 })
+    : "";
+  panel.innerHTML = `
+    <h2>Satuan Piksel &amp; Cetak</h2>
+    <p>Piksel tidak punya ukuran tetap. Hasilnya tergantung <strong>DPI</strong>: makin besar DPI, makin banyak piksel untuk ukuran fisik yang sama.</p>
+    <p><strong>Patokan umum:</strong> 96 DPI untuk layar/Canva, 150 DPI untuk cetak sedang, dan 300 DPI untuk cetak tajam. Pakai DPI yang sama dengan pengaturan desain atau percetakanmu.</p>
+    ${numberInput("pixelValue", "Nilai", pixelState.value, { min: 0 })}
+    <div class="field-grid">
+      ${selectInput("pixelFrom", "Dari", PIXEL_UNITS, pixelState.from)}
+      ${selectInput("pixelTo", "Ke", PIXEL_UNITS, pixelState.to)}
+    </div>
+    <div class="field-grid">
+      ${selectInput("pixelDpiPreset", "DPI", DPI_OPTIONS, pixelState.dpiPreset)}
+      ${customDpiField}
+    </div>
+    <button class="primary-button" type="button" data-action="convert-pixel">Konversi Piksel</button>
+    ${resultBox("unitResult")}`;
+}
+
+function pixelUnitInInches(unit, dpi) {
+  const inches = {
+    "Milimeter (mm)": 1 / 25.4,
+    "Centimeter (cm)": 1 / 2.54,
+    "Meter (m)": 100 / 2.54,
+    "Inci / Inch (in)": 1,
+    "Kaki / Feet (ft)": 12,
+    "Piksel (px)": 1 / dpi
+  };
+  return inches[unit];
+}
+
+function convertPixel() {
+  capturePixelState();
+  const rawValue = String(pixelState.value).trim();
+  const value = Number(rawValue);
+  const dpi = selectedPixelDpi();
+  const { from, to } = pixelState;
+
+  if (rawValue === "" || !Number.isFinite(value) || value < 0) {
+    showResult("unitResult", "error", "Isi nilai yang valid dan tidak negatif bro.");
+    return;
+  }
+  if (!Number.isFinite(dpi) || dpi <= 0 || dpi > 10000) {
+    showResult("unitResult", "error", "DPI harus lebih dari 0 dan maksimal 10.000 bro.");
+    return;
+  }
+
+  const answer = value * pixelUnitInInches(from, dpi) / pixelUnitInInches(to, dpi);
+  if (!Number.isFinite(answer)) {
+    showResult("unitResult", "error", "Hasilnya terlalu besar untuk ditampilkan bro. Coba nilai atau DPI yang lebih kecil.");
+    return;
+  }
+
+  const roundedPixel = to === "Piksel (px)" && !Number.isInteger(answer)
+    ? `<p class="caption">Untuk ukuran file/desain, bulatkan menjadi <strong>${formatConverterNumber(Math.round(answer))} px</strong>.</p>`
+    : "";
+  hasilKonversiTerakhir = { nilai: answer, format: "biasa" };
+  showResult("unitResult", "success", `
+    <strong>${formatConverterNumber(value)} ${from} = ${formatConverterNumber(answer)} ${to}</strong>
+    ${roundedPixel}
+    <p class="caption">Penjelasan: pada ${formatConverterNumber(dpi)} DPI, 1 inci = ${formatConverterNumber(dpi)} px. Nilai diubah dulu ke inci, lalu ke ${to}.</p>
+    <button class="quick-calc-continue" type="button" data-action="continue-calculator">🧮 Hitung lanjut</button>`);
+}
 
 function renderUnitConverter() {
   pageContainer.innerHTML = `
     <h1 class="page-title">Konverter Satuan</h1>
-    <p class="page-intro">Konversi satuan panjang, massa, suhu, waktu, volume, luas, kecepatan, kuota, dan jumlah dengan cepat dan akurat.</p>
+    <p class="page-intro">Konversi satuan panjang, massa, suhu, waktu, volume, luas, kecepatan, kuota, jumlah, dan piksel untuk layar/cetak dengan cepat dan akurat.</p>
     ${selectInput("converterType", "Pilih Konverter", CONVERTER_TYPES, "Satuan Panjang")}
     <section class="panel" id="converterPanel"></section>`;
   renderConverterFields();
@@ -223,6 +333,11 @@ function renderConverterFields() {
     return;
   }
 
+  if (type === "Satuan Piksel & Cetak") {
+    renderPixelConverter(panel);
+    return;
+  }
+
   const converter = FACTOR_CONVERTERS[type];
   const units = Object.keys(converter.factors);
   panel.innerHTML = `
@@ -238,6 +353,11 @@ function renderConverterFields() {
 }
 
 function convertFactor(type) {
+  if (type === "Satuan Piksel & Cetak") {
+    renderPixelConverter(panel);
+    return;
+  }
+
   const converter = FACTOR_CONVERTERS[type];
   const rawValue = document.getElementById("converterValue").value.trim();
   const value = Number(rawValue);
@@ -299,6 +419,7 @@ export const halamanKonverterSatuan = {
     if (!action) return;
     if (action.dataset.action === "convert-factor") convertFactor(action.dataset.converter);
     else if (action.dataset.action === "convert-temperature") convertTemperature();
+    else if (action.dataset.action === "convert-pixel") convertPixel();
     else if (action.dataset.action === "continue-calculator" && hasilKonversiTerakhir) {
       const nilai = formatConverterNumber(hasilKonversiTerakhir.nilai);
       bukaKalkulatorCepat({
@@ -309,6 +430,12 @@ export const halamanKonverterSatuan = {
     }
   },
   onChange(event) {
-    if (event.target.id === "converterType") renderConverterFields();
+    if (event.target.id === "pixelDpiPreset") {
+      capturePixelState();
+      renderConverterFields();
+    } else if (event.target.id === "converterType") {
+      capturePixelState();
+      renderConverterFields();
+    }
   }
 };

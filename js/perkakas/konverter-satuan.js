@@ -179,6 +179,103 @@ const FACTOR_CONVERTERS = {
       "Gross": 144,
       "Rim (Kertas)": 500
     }
+  },
+  "Satuan Sudut": {
+    description: `
+      <p>Patokan dasarnya derajat: <strong>180° = π radian</strong> dan <strong>1 putaran penuh = 360°</strong>.</p>
+      <p>Sudut negatif diterima, misalnya arah putaran berlawanan.</p>`,
+    baseUnit: "derajat",
+    buttonLabel: "Konversi Sudut",
+    defaultValue: 180,
+    defaultFrom: "Derajat (°)",
+    defaultTo: "Radian (rad)",
+    allowNegative: true,
+    factors: {
+      "Derajat (°)": 1,
+      "Radian (rad)": 180 / Math.PI,
+      "Gradian (gon)": 0.9,
+      "Menit Busur (′)": 1 / 60,
+      "Detik Busur (″)": 1 / 3600,
+      "Putaran Penuh": 360
+    }
+  },
+  "Satuan Energi": {
+    description: `
+      <p>Patokan dasarnya joule: <strong>1 kWh = 3.600.000 Joule</strong> dan <strong>1 kkal = 4.184 Joule</strong>.</p>
+      <p>kkal adalah kilokalori yang biasa ditulis sebagai kalori pada label makanan.</p>`,
+    baseUnit: "joule",
+    buttonLabel: "Konversi Energi",
+    defaultFrom: "Kilowatt-hour (kWh)",
+    defaultTo: "Joule (J)",
+    factors: {
+      "Joule (J)": 1,
+      "Kilojoule (kJ)": 1000,
+      "Megajoule (MJ)": 1000000,
+      "Kalori (kal)": 4.184,
+      "Kilokalori (kkal)": 4184,
+      "Watt-hour (Wh)": 3600,
+      "Kilowatt-hour (kWh)": 3600000,
+      "BTU": 1055.05585262,
+      "Elektronvolt (eV)": 1.602176634e-19
+    }
+  },
+  "Satuan Daya": {
+    description: `
+      <p>Patokan dasarnya watt: <strong>1 kW = 1.000 Watt</strong>.</p>
+      <p>HP mekanik dan PS metrik dibedakan: <strong>1 HP = 745,70 Watt</strong>, sedangkan <strong>1 PS = 735,50 Watt</strong>.</p>`,
+    baseUnit: "watt",
+    buttonLabel: "Konversi Daya",
+    defaultFrom: "Kilowatt (kW)",
+    defaultTo: "Watt (W)",
+    factors: {
+      "Miliwatt (mW)": 0.001,
+      "Watt (W)": 1,
+      "Kilowatt (kW)": 1000,
+      "Megawatt (MW)": 1000000,
+      "Horsepower Mekanik (HP)": 745.6998715822702,
+      "Pferdestärke Metrik (PS)": 735.49875,
+      "BTU / Jam": 1055.05585262 / 3600
+    }
+  },
+  "Satuan Tekanan": {
+    description: `
+      <p>Patokan dasarnya pascal: <strong>1 bar = 100.000 Pa</strong> dan <strong>1 atm = 101.325 Pa</strong>.</p>
+      <p>mmHg memakai patokan torr: 760 mmHg = 1 atm.</p>`,
+    baseUnit: "pascal",
+    buttonLabel: "Konversi Tekanan",
+    defaultFrom: "Bar",
+    defaultTo: "Pascal (Pa)",
+    factors: {
+      "Pascal (Pa)": 1,
+      "Kilopascal (kPa)": 1000,
+      "Megapascal (MPa)": 1000000,
+      "Bar": 100000,
+      "Milibar (mbar)": 100,
+      "Atmosfer (atm)": 101325,
+      "Milimeter Merkuri (mmHg)": 101325 / 760,
+      "Pound per Inci Persegi (psi)": 6894.757293168361,
+      "Kilogram-force per cm² (kgf/cm²)": 98066.5
+    }
+  },
+  "Satuan Debit": {
+    description: `
+      <p>Patokan dasarnya liter/detik: <strong>1 m³/detik = 1.000 Liter/detik</strong>.</p>
+      <p>Galon pada debit ini memakai galon US, sama seperti Satuan Volume.</p>`,
+    baseUnit: "liter/detik",
+    buttonLabel: "Konversi Debit",
+    defaultValue: 60,
+    defaultFrom: "Liter / Menit (L/menit)",
+    defaultTo: "Liter / Detik (L/detik)",
+    factors: {
+      "Mililiter / Detik (ml/detik)": 0.001,
+      "Liter / Detik (L/detik)": 1,
+      "Liter / Menit (L/menit)": 1 / 60,
+      "Liter / Jam (L/jam)": 1 / 3600,
+      "Meter Kubik / Detik (m³/detik)": 1000,
+      "Meter Kubik / Jam (m³/jam)": 1000 / 3600,
+      "Galon US / Menit (gpm)": 3.785411784 / 60,
+      "Kaki Kubik / Detik (ft³/detik)": 28.316846592
+    }
   }
 };
 
@@ -191,13 +288,18 @@ const CONVERTER_TYPES = [
   "Satuan Luas",
   "Satuan Kecepatan",
   "Satuan Kuota",
-  "Satuan Jumlah"
+  "Satuan Jumlah",
+  "Satuan Sudut",
+  "Satuan Energi",
+  "Satuan Daya",
+  "Satuan Tekanan",
+  "Satuan Debit"
 ];
 
 function renderUnitConverter() {
   pageContainer.innerHTML = `
     <h1 class="page-title">Konverter Satuan</h1>
-    <p class="page-intro">Konversi satuan panjang, massa, suhu, waktu, volume, luas, kecepatan, kuota, dan jumlah dengan cepat dan akurat.</p>
+    <p class="page-intro">Konversi satuan panjang, massa, suhu, waktu, volume, luas, kecepatan, kuota, jumlah, sudut, energi, daya, tekanan, dan debit dengan cepat dan akurat.</p>
     ${selectInput("converterType", "Pilih Konverter", CONVERTER_TYPES, "Satuan Panjang")}
     <section class="panel" id="converterPanel"></section>`;
   renderConverterFields();
@@ -228,7 +330,7 @@ function renderConverterFields() {
   panel.innerHTML = `
     <h2>${type}</h2>
     ${converter.description}
-    ${numberInput("converterValue", "Nilai", converter.defaultValue ?? 1, { min: 0 })}
+    ${numberInput("converterValue", "Nilai", converter.defaultValue ?? 1, converter.allowNegative ? {} : { min: 0 })}
     <div class="field-grid">
       ${selectInput("converterFrom", "Dari", units, converter.defaultFrom)}
       ${selectInput("converterTo", "Ke", units, converter.defaultTo)}
@@ -244,8 +346,10 @@ function convertFactor(type) {
   const from = document.getElementById("converterFrom").value;
   const to = document.getElementById("converterTo").value;
 
-  if (!converter || rawValue === "" || !Number.isFinite(value) || value < 0) {
-    showResult("unitResult", "error", "Isi nilai yang valid dan tidak negatif bro.");
+  if (!converter || rawValue === "" || !Number.isFinite(value) || (!converter.allowNegative && value < 0)) {
+    showResult("unitResult", "error", converter?.allowNegative
+      ? "Isi nilai sudut yang valid bro."
+      : "Isi nilai yang valid dan tidak negatif bro.");
     return;
   }
 

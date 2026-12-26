@@ -235,7 +235,9 @@ function calculateSimpleProbability() {
   const divisor = gcd(favorable, total);
   const simpleNumerator = favorable / divisor;
   const simpleDenominator = total / divisor;
-  const probability = Number(favorable) / Number(total);
+  // Skala BigInt menjaga desimal tetap terbaca walaupun bilangannya
+  // terlalu besar untuk diubah langsung menjadi Number.
+  const probability = Number((favorable * 1_000_000_000_000n) / total) / 1_000_000_000_000;
   const complementNumerator = total - favorable;
   const complementDivisor = gcd(complementNumerator, total);
 
@@ -306,13 +308,20 @@ function calculateTwoEvents() {
 function binomialProbabilities(n, p) {
   if (p === 0) return Array.from({ length: n + 1 }, (_, index) => index === 0 ? 1 : 0);
   if (p === 1) return Array.from({ length: n + 1 }, (_, index) => index === n ? 1 : 0);
-  const probabilities = new Array(n + 1).fill(0);
-  probabilities[0] = Math.pow(1 - p, n);
-  for (let k = 1; k <= n; k += 1) {
-    probabilities[k] = probabilities[k - 1] * ((n - k + 1) / k) * (p / (1 - p));
+  // Mulai dari peluang terbesar (modus) lalu jalan ke dua arah.
+  // Cara ini tetap stabil untuk n=1.000, sedangkan memulai dari
+  // (1-p)^n bisa underflow menjadi 0 dan membuat semua hasil NaN.
+  const weights = new Array(n + 1).fill(0);
+  const mode = Math.min(n, Math.floor((n + 1) * p));
+  weights[mode] = 1;
+  for (let k = mode + 1; k <= n; k += 1) {
+    weights[k] = weights[k - 1] * ((n - k + 1) / k) * (p / (1 - p));
   }
-  const total = probabilities.reduce((sum, value) => sum + value, 0);
-  return probabilities.map((value) => value / total);
+  for (let k = mode - 1; k >= 0; k -= 1) {
+    weights[k] = weights[k + 1] * ((k + 1) / (n - k)) * ((1 - p) / p);
+  }
+  const total = weights.reduce((sum, value) => sum + value, 0);
+  return weights.map((value) => value / total);
 }
 
 function calculateBinomial() {

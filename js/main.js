@@ -1,6 +1,7 @@
 import { halamanBeranda } from "./beranda.js";
 import { halamanAritmatika } from "./cabang/aritmatika.js";
 import { halamanGeometri } from "./cabang/geometri.js";
+import { halamanKalkulus } from "./cabang/kalkulus/index.js";
 import { halamanKonverterSatuan } from "./perkakas/konverter-satuan.js";
 import { halamanKonverterUang } from "./perkakas/konverter-uang.js";
 import { halamanKalkulatorDiskonUntung } from "./perkakas/kalkulator-diskon.js";
@@ -24,6 +25,7 @@ const HALAMAN = {
   "Beranda": halamanBeranda,
   "Aritmatika": halamanAritmatika,
   "Geometri": halamanGeometri,
+  "Kalkulus": halamanKalkulus,
   "Konverter Satuan": halamanKonverterSatuan,
   "Konverter Uang": halamanKonverterUang,
   "Kalkulator Diskon & Untung": halamanKalkulatorDiskonUntung,

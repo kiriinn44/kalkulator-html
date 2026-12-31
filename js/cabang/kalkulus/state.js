@@ -1,0 +1,9 @@
+// Ingatan halaman Kalkulus selama tab belum dimuat ulang.
+// Input tiap mode disimpan terpisah agar berpindah mode tidak menghapus isian.
+
+export const keadaanKalkulus = {
+  materi: "Fondasi Vektor",
+  modeVektor: "Satu Vektor",
+  dimensiVektor: "2D",
+  inputVektor: {}
+};

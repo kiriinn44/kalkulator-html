@@ -422,3 +422,87 @@ export function curlIdentikNol(komponen) {
     selisihSukuIdentikNol(d(0, 2), d(2, 0)) &&
     selisihSukuIdentikNol(d(1, 0), d(0, 1));
 }
+
+// --- Integral vektor terpandu ---
+
+function kaliPolinomial(a, b) {
+  const hasil = Array(a.length + b.length - 1).fill(0);
+  a.forEach((nilaiA, i) => b.forEach((nilaiB, j) => { hasil[i + j] += nilaiA * nilaiB; }));
+  return hasil;
+}
+
+// Integral garis F·dr pada segmen lurus A ke B, F komponen monomial.
+export function integralGarisSegmen(komponen, awal, akhir) {
+  const arah = akhir.map((nilai, indeks) => nilai - awal[indeks]);
+  let total = 0;
+  komponen.forEach((item, indeksKomponen) => {
+    let polinomial = [item.koefisien * arah[indeksKomponen]];
+    item.pangkat.forEach((pangkat, variabel) => {
+      for (let i = 0; i < pangkat; i += 1) {
+        polinomial = kaliPolinomial(polinomial, [awal[variabel], arah[variabel]]);
+      }
+    });
+    total += polinomial.reduce((hasil, koefisien, pangkat) => hasil + koefisien / (pangkat + 1), 0);
+  });
+  return total;
+}
+
+function faktorial(n) {
+  let hasil = 1;
+  for (let i = 2; i <= n; i += 1) hasil *= i;
+  return hasil;
+}
+
+// Integral x^m y^n pada cakram radius R.
+export function momenCakram(m, n, radius) {
+  if (m % 2 || n % 2) return 0;
+  return Math.PI * radius ** (m + n + 2) * faktorial(m) * faktorial(n) /
+    (2 ** (m + n) * faktorial(m / 2) * faktorial(n / 2) * faktorial((m + n) / 2 + 1));
+}
+
+function integralTurunanMonomialCakram(komponen, variabel, radius) {
+  const turunan = turunanParsialMonomial(komponen.koefisien, komponen.pangkat, variabel);
+  if (!turunan || turunan.pangkat[2] !== 0) return 0;
+  return turunan.koefisien * momenCakram(turunan.pangkat[0], turunan.pangkat[1], radius);
+}
+
+// Green: integral garis CCW positif pada lingkaran z=0.
+export function integralGreenLingkaran(komponen, radius, orientasi = 1) {
+  const hasil = integralTurunanMonomialCakram(komponen[1], 0, radius) -
+    integralTurunanMonomialCakram(komponen[0], 1, radius);
+  return orientasi * hasil;
+}
+
+// Stokes pada cakram datar z=0; orientasi +1 berarti normal +z.
+export function integralStokesCakramDatar(komponen, radius, orientasi = 1) {
+  return integralGreenLingkaran(komponen, radius, orientasi);
+}
+
+function gammaSetengahInteger(nilai) {
+  // nilai = k + 1/2 untuk k bilangan bulat >= 0.
+  const k = Math.floor(nilai);
+  let hasil = Math.sqrt(Math.PI);
+  for (let i = 0; i < k; i += 1) hasil *= i + 0.5;
+  return hasil;
+}
+
+// Integral x^m y^n z^p pada bola radius R.
+export function momenBola(m, n, p, radius) {
+  if (m % 2 || n % 2 || p % 2) return 0;
+  return radius ** (m + n + p + 3) *
+    gammaSetengahInteger((m + 1) / 2) *
+    gammaSetengahInteger((n + 1) / 2) *
+    gammaSetengahInteger((p + 1) / 2) /
+    gammaSetengahInteger((m + n + p + 5) / 2);
+}
+
+// Gauss: fluks keluar positif melalui bola.
+export function integralGaussBola(komponen, radius, orientasi = 1) {
+  let hasil = 0;
+  komponen.forEach((item, variabel) => {
+    const turunan = turunanParsialMonomial(item.koefisien, item.pangkat, variabel);
+    if (!turunan) return;
+    hasil += turunan.koefisien * momenBola(...turunan.pangkat, radius);
+  });
+  return orientasi * hasil;
+}

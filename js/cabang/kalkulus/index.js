@@ -4,6 +4,7 @@ import { materiLimitKekontinuan } from "./limit-kekontinuan.js";
 import { materiTurunan } from "./turunan.js";
 import { materiIntegral } from "./integral.js";
 import { materiMedanVektor } from "./medan-vektor.js";
+import { materiIntegralVektor } from "./integral-vektor.js";
 import { keadaanKalkulus } from "./state.js";
 
 // Pintu CABANG Kalkulus. Materi berikutnya didaftarkan di sini satu per satu
@@ -13,7 +14,8 @@ const MATERI_KALKULUS = {
   "Limit & Kekontinuan": materiLimitKekontinuan,
   "Turunan": materiTurunan,
   "Integral": materiIntegral,
-  "Medan Vektor": materiMedanVektor
+  "Medan Vektor": materiMedanVektor,
+  "Integral Vektor": materiIntegralVektor
 };
 
 let pageContainer;

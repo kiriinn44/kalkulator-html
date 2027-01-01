@@ -270,3 +270,69 @@ export function turunanProdukKuosien(operasi, m, n, jenisG, x) {
     turunanG: g.turunan
   };
 }
+
+// --- Integral bentuk terbatas ---
+
+// Antiturunan a x³ + b x² + c x + d, ditulis koefisien x⁴ sampai konstanta.
+export function antiturunanPolinomialKubik([a, b, c, d]) {
+  return [a / 4, b / 3, c / 2, d, 0];
+}
+
+export function nilaiAntiturunanPolinomial(koefisien, x) {
+  return koefisien.reduce((hasil, nilai) => hasil * x + nilai, 0);
+}
+
+export function integralTentuPolinomialKubik(koefisien, bawah, atas) {
+  const antiturunan = antiturunanPolinomialKubik(koefisien);
+  return nilaiAntiturunanPolinomial(antiturunan, atas) -
+    nilaiAntiturunanPolinomial(antiturunan, bawah);
+}
+
+// Integral a sin(bx) atau a cos(bx), sudut radian.
+export function integralTrigonometri(jenis, a, b, bawah, atas) {
+  if (b === 0) {
+    const nilaiKonstan = jenis === "sin" ? 0 : a;
+    return nilaiKonstan * (atas - bawah);
+  }
+  const antiturunan = (x) => jenis === "sin"
+    ? -a * Math.cos(b * x) / b
+    : a * Math.sin(b * x) / b;
+  return antiturunan(atas) - antiturunan(bawah);
+}
+
+// Integral a e^(bx) atau a/x. Interval a/x tidak boleh menyentuh/melewati 0.
+export function integralEksponensialKebalikan(jenis, a, b, bawah, atas) {
+  if (jenis === "exp") {
+    if (b === 0) return a * (atas - bawah);
+    return a * (Math.exp(b * atas) - Math.exp(b * bawah)) / b;
+  }
+  if (bawah === 0 || atas === 0 || bawah * atas < 0) return null;
+  return a * (Math.log(Math.abs(atas)) - Math.log(Math.abs(bawah)));
+}
+
+function akarKuadrat([a, b, c]) {
+  if (a === 0) return b === 0 ? [] : [-c / b];
+  const diskriminan = b * b - 4 * a * c;
+  if (diskriminan < 0) return [];
+  if (diskriminan === 0) return [-b / (2 * a)];
+  const akarDiskriminan = Math.sqrt(diskriminan);
+  return [
+    (-b - akarDiskriminan) / (2 * a),
+    (-b + akarDiskriminan) / (2 * a)
+  ].sort((x, y) => x - y);
+}
+
+// f dan g kuadrat [a,b,c]. Luas geometris dihitung eksak dengan membagi
+// interval pada akar f-g, sehingga tanda selisih tetap pada tiap bagian.
+export function integralAntaraKurvaKuadrat(f, g, bawah, atas) {
+  const selisih = f.map((nilai, indeks) => nilai - g[indeks]);
+  const koefisienKubik = [0, ...selisih];
+  const integralBertanda = integralTentuPolinomialKubik(koefisienKubik, bawah, atas);
+  const batas = [bawah, ...akarKuadrat(selisih).filter((x) => x > Math.min(bawah, atas) && x < Math.max(bawah, atas)), atas]
+    .sort((x, y) => x - y);
+  let luas = 0;
+  for (let i = 0; i < batas.length - 1; i += 1) {
+    luas += Math.abs(integralTentuPolinomialKubik(koefisienKubik, batas[i], batas[i + 1]));
+  }
+  return { selisih, integralBertanda, luas };
+}

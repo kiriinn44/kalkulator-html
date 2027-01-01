@@ -9,5 +9,7 @@ export const keadaanKalkulus = {
   modeLimit: "Limit di Titik",
   inputLimit: {},
   modeTurunan: "Polinomial",
-  inputTurunan: {}
+  inputTurunan: {},
+  modeIntegral: "Polinomial",
+  inputIntegral: {}
 };

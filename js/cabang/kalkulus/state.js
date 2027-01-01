@@ -5,5 +5,7 @@ export const keadaanKalkulus = {
   materi: "Fondasi Vektor",
   modeVektor: "Satu Vektor",
   dimensiVektor: "2D",
-  inputVektor: {}
+  inputVektor: {},
+  modeLimit: "Limit di Titik",
+  inputLimit: {}
 };

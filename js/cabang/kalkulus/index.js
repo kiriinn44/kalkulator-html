@@ -1,11 +1,13 @@
 import { selectInput } from "../../core/ui.js";
 import { materiFondasiVektor } from "./fondasi-vektor.js";
+import { materiLimitKekontinuan } from "./limit-kekontinuan.js";
 import { keadaanKalkulus } from "./state.js";
 
 // Pintu CABANG Kalkulus. Materi berikutnya didaftarkan di sini satu per satu
 // mengikuti urutan fondasi, limit, turunan, integral, lalu kalkulus vektor.
 const MATERI_KALKULUS = {
-  "Fondasi Vektor": materiFondasiVektor
+  "Fondasi Vektor": materiFondasiVektor,
+  "Limit & Kekontinuan": materiLimitKekontinuan
 };
 
 let pageContainer;

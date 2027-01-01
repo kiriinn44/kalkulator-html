@@ -67,3 +67,121 @@ export function arahVektor2DDerajat(vektor) {
 export function titikTengah(a, b) {
   return a.map((nilai, indeks) => (nilai + b[indeks]) / 2);
 }
+
+// --- Limit fungsi rasional kuadrat ---
+// Koefisien ditulis [a, b, c] untuk a x² + b x + c.
+
+export function nilaiPolinomialKuadrat([a, b, c], x) {
+  return a * x * x + b * x + c;
+}
+
+export function derajatPolinomialKuadrat([a, b, c]) {
+  if (a !== 0) return 2;
+  if (b !== 0) return 1;
+  if (c !== 0) return 0;
+  return -1;
+}
+
+function nilaiDianggapNol(polinomial, x) {
+  const [a, b, c] = polinomial;
+  const skala = Math.max(1, Math.abs(a * x * x), Math.abs(b * x), Math.abs(c));
+  return Math.abs(nilaiPolinomialKuadrat(polinomial, x)) <= 1e-12 * skala;
+}
+
+function koefisienTerdepan(polinomial) {
+  return polinomial.find((nilai) => nilai !== 0) ?? 0;
+}
+
+// Mengeluarkan faktor (x - t) sebanyak mungkin dari polinomial kuadrat.
+// Hasil bagi disimpan tetap sebagai [a, b, c] agar mudah dievaluasi.
+export function faktorisasiDiTitik(polinomial, t) {
+  let [a, b, c] = polinomial;
+  let pangkatFaktor = 0;
+
+  while (derajatPolinomialKuadrat([a, b, c]) >= 1 &&
+         nilaiDianggapNol([a, b, c], t)) {
+    // Pembagian sintetis oleh (x - t).
+    const hasilA = a;
+    const hasilB = b + a * t;
+    // Sisa c + hasilB*t harus nol karena t adalah akar.
+    a = 0;
+    b = hasilA;
+    c = hasilB;
+    pangkatFaktor += 1;
+  }
+
+  return { pangkatFaktor, sisa: [a, b, c] };
+}
+
+export function limitRasionalDiTitik(pembilang, penyebut, t) {
+  if (derajatPolinomialKuadrat(penyebut) === -1) {
+    return { jenis: "tidak-valid", alasan: "penyebut-nol" };
+  }
+  if (derajatPolinomialKuadrat(pembilang) === -1) {
+    return { jenis: "berhingga", nilai: 0, cara: "pembilang-nol" };
+  }
+
+  const nilaiPembilang = nilaiPolinomialKuadrat(pembilang, t);
+  const nilaiPenyebut = nilaiPolinomialKuadrat(penyebut, t);
+  if (!nilaiDianggapNol(penyebut, t)) {
+    return {
+      jenis: "berhingga",
+      nilai: nilaiPembilang / nilaiPenyebut,
+      cara: "substitusi"
+    };
+  }
+
+  const faktorPembilang = faktorisasiDiTitik(pembilang, t);
+  const faktorPenyebut = faktorisasiDiTitik(penyebut, t);
+  const sisaPembilang = nilaiPolinomialKuadrat(faktorPembilang.sisa, t);
+  const sisaPenyebut = nilaiPolinomialKuadrat(faktorPenyebut.sisa, t);
+  const selisihPangkat = faktorPembilang.pangkatFaktor - faktorPenyebut.pangkatFaktor;
+
+  if (selisihPangkat > 0) {
+    return { jenis: "berhingga", nilai: 0, cara: "faktorisasi" };
+  }
+  if (selisihPangkat === 0) {
+    return {
+      jenis: "berhingga",
+      nilai: sisaPembilang / sisaPenyebut,
+      cara: "faktorisasi"
+    };
+  }
+
+  const ordeKutub = -selisihPangkat;
+  const tandaKanan = Math.sign(sisaPembilang / sisaPenyebut);
+  const kanan = tandaKanan > 0 ? Infinity : -Infinity;
+  const kiri = ordeKutub % 2 === 0 ? kanan : -kanan;
+  return {
+    jenis: kiri === kanan ? "tak-hingga" : "tidak-ada",
+    nilai: kiri === kanan ? kanan : null,
+    kiri,
+    kanan,
+    cara: nilaiDianggapNol(pembilang, t) ? "faktorisasi" : "kutub"
+  };
+}
+
+export function limitRasionalTakHingga(pembilang, penyebut, arah = 1) {
+  const derajatPembilang = derajatPolinomialKuadrat(pembilang);
+  const derajatPenyebut = derajatPolinomialKuadrat(penyebut);
+  if (derajatPenyebut === -1) {
+    return { jenis: "tidak-valid", alasan: "penyebut-nol" };
+  }
+  if (derajatPembilang === -1 || derajatPembilang < derajatPenyebut) {
+    return { jenis: "berhingga", nilai: 0, cara: "derajat" };
+  }
+
+  const rasioTerdepan = koefisienTerdepan(pembilang) / koefisienTerdepan(penyebut);
+  if (derajatPembilang === derajatPenyebut) {
+    return { jenis: "berhingga", nilai: rasioTerdepan, cara: "derajat" };
+  }
+
+  const selisihDerajat = derajatPembilang - derajatPenyebut;
+  const tanda = Math.sign(rasioTerdepan) *
+    (arah < 0 && selisihDerajat % 2 === 1 ? -1 : 1);
+  return {
+    jenis: "tak-hingga",
+    nilai: tanda > 0 ? Infinity : -Infinity,
+    cara: "derajat"
+  };
+}

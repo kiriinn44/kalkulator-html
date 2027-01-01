@@ -11,5 +11,7 @@ export const keadaanKalkulus = {
   modeTurunan: "Polinomial",
   inputTurunan: {},
   modeIntegral: "Polinomial",
-  inputIntegral: {}
+  inputIntegral: {},
+  modeMedanVektor: "Gradien & Turunan Berarah",
+  inputMedanVektor: {}
 };

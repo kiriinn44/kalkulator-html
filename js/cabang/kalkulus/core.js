@@ -336,3 +336,89 @@ export function integralAntaraKurvaKuadrat(f, g, bawah, atas) {
   }
   return { selisih, integralBertanda, luas };
 }
+
+// --- Medan vektor bentuk terbatas ---
+
+// f = a x² + b y² + c z² + d xy + e xz + f yz + g x + h y + i z + j.
+export function gradienKuadratTigaVariabel(koefisien, [x, y, z]) {
+  const [a, b, c, d, e, f, g, h, i] = koefisien;
+  return [
+    2 * a * x + d * y + e * z + g,
+    2 * b * y + d * x + f * z + h,
+    2 * c * z + e * x + f * y + i
+  ];
+}
+
+export function turunanBerarah(gradien, arah) {
+  const panjang = Math.hypot(...arah);
+  if (panjang === 0) return null;
+  const satuan = arah.map((nilai) => nilai / panjang);
+  return {
+    satuan,
+    nilai: gradien.reduce((hasil, nilai, indeks) => hasil + nilai * satuan[indeks], 0)
+  };
+}
+
+// Monomial ditulis pangkat [x, y, z], misalnya x²y = [2,1,0].
+export const MONOMIAL_MEDAN = {
+  "x²y": [2, 1, 0], "xy²": [1, 2, 0],
+  "y²z": [0, 2, 1], "yz²": [0, 1, 2],
+  "x²z": [2, 0, 1], "xz²": [1, 0, 2],
+  "x²": [2, 0, 0], "y²": [0, 2, 0], "z²": [0, 0, 2],
+  "xy": [1, 1, 0], "xz": [1, 0, 1], "yz": [0, 1, 1],
+  "x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1],
+  "1": [0, 0, 0]
+};
+
+export function nilaiMonomial(pangkat, titik) {
+  return pangkat.reduce((hasil, nilai, indeks) => hasil * titik[indeks] ** nilai, 1);
+}
+
+// Turunan parsial monomial: hasil {koefisien, pangkat} atau null bila nol.
+export function turunanParsialMonomial(koefisien, pangkat, variabel) {
+  if (koefisien === 0 || pangkat[variabel] === 0) return null;
+  const pangkatBaru = [...pangkat];
+  const pengali = pangkatBaru[variabel];
+  pangkatBaru[variabel] -= 1;
+  return { koefisien: koefisien * pengali, pangkat: pangkatBaru };
+}
+
+function nilaiTurunanParsial(komponen, variabel, titik) {
+  const turunan = turunanParsialMonomial(komponen.koefisien, komponen.pangkat, variabel);
+  return turunan ? turunan.koefisien * nilaiMonomial(turunan.pangkat, titik) : 0;
+}
+
+// komponen = [{koefisien, pangkat} P, Q, R].
+export function divergensiCurlMonomial(komponen, titik) {
+  const divergensi = komponen.reduce(
+    (hasil, item, indeks) => hasil + nilaiTurunanParsial(item, indeks, titik), 0
+  );
+  const curl = [
+    nilaiTurunanParsial(komponen[2], 1, titik) - nilaiTurunanParsial(komponen[1], 2, titik),
+    nilaiTurunanParsial(komponen[0], 2, titik) - nilaiTurunanParsial(komponen[2], 0, titik),
+    nilaiTurunanParsial(komponen[1], 0, titik) - nilaiTurunanParsial(komponen[0], 1, titik)
+  ];
+  return { divergensi, curl };
+}
+
+function kunciSuku(suku) {
+  return suku ? suku.pangkat.join(",") : null;
+}
+
+function selisihSukuIdentikNol(a, b) {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return kunciSuku(a) === kunciSuku(b) && a.koefisien === b.koefisien;
+}
+
+// Untuk medan polinomial di seluruh R³, curl identik nol berarti konservatif.
+export function curlIdentikNol(komponen) {
+  const d = (komponenIndeks, variabel) => turunanParsialMonomial(
+    komponen[komponenIndeks].koefisien,
+    komponen[komponenIndeks].pangkat,
+    variabel
+  );
+  return selisihSukuIdentikNol(d(2, 1), d(1, 2)) &&
+    selisihSukuIdentikNol(d(0, 2), d(2, 0)) &&
+    selisihSukuIdentikNol(d(1, 0), d(0, 1));
+}

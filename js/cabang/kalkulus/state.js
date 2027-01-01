@@ -7,5 +7,7 @@ export const keadaanKalkulus = {
   dimensiVektor: "2D",
   inputVektor: {},
   modeLimit: "Limit di Titik",
-  inputLimit: {}
+  inputLimit: {},
+  modeTurunan: "Polinomial",
+  inputTurunan: {}
 };

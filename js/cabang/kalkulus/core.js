@@ -185,3 +185,88 @@ export function limitRasionalTakHingga(pembilang, penyebut, arah = 1) {
     cara: "derajat"
   };
 }
+
+// --- Turunan bentuk terbatas ---
+// Polinomial kubik ditulis [a, b, c, d] untuk a x³ + b x² + c x + d.
+
+export function nilaiPolinomialKubik([a, b, c, d], x) {
+  return ((a * x + b) * x + c) * x + d;
+}
+
+export function turunanPolinomialKubik([a, b, c]) {
+  return [3 * a, 2 * b, c];
+}
+
+export function nilaiTurunanPolinomialKubik(koefisien, x) {
+  const [a, b, c] = turunanPolinomialKubik(koefisien);
+  return a * x * x + b * x + c;
+}
+
+// f(x) = a sin(bx), a cos(bx), atau a tan(bx). Sudut dalam radian.
+export function turunanTrigonometri(jenis, a, b, x) {
+  if (jenis === "sin") {
+    return { nilaiFungsi: a * Math.sin(b * x), nilaiTurunan: a * b * Math.cos(b * x) };
+  }
+  if (jenis === "cos") {
+    return { nilaiFungsi: a * Math.cos(b * x), nilaiTurunan: -a * b * Math.sin(b * x) };
+  }
+  if (Math.abs(Math.cos(b * x)) < 1e-12) return null;
+  const cosinus = Math.cos(b * x);
+  return {
+    nilaiFungsi: a * Math.tan(b * x),
+    nilaiTurunan: a * b / (cosinus * cosinus)
+  };
+}
+
+// f(x) = a e^(bx) atau a ln(bx).
+export function turunanEksponensialLogaritma(jenis, a, b, x) {
+  if (jenis === "exp") {
+    const nilai = a * Math.exp(b * x);
+    return { nilaiFungsi: nilai, nilaiTurunan: b * nilai };
+  }
+  if (!(b * x > 0)) return null;
+  return {
+    nilaiFungsi: a * Math.log(b * x),
+    nilaiTurunan: a / x
+  };
+}
+
+function nilaiFungsiDasar(jenis, x) {
+  if (jenis === "sin") return { nilai: Math.sin(x), turunan: Math.cos(x) };
+  if (jenis === "cos") return { nilai: Math.cos(x), turunan: -Math.sin(x) };
+  if (jenis === "exp") {
+    const nilai = Math.exp(x);
+    return { nilai, turunan: nilai };
+  }
+  if (!(x > 0)) return null;
+  return { nilai: Math.log(x), turunan: 1 / x };
+}
+
+// f(x) = mx + n, g(x) fungsi dasar. Operasi "kali" atau "bagi".
+export function turunanProdukKuosien(operasi, m, n, jenisG, x) {
+  const g = nilaiFungsiDasar(jenisG, x);
+  if (!g) return null;
+  const f = m * x + n;
+  const turunanF = m;
+
+  if (operasi === "kali") {
+    return {
+      nilaiFungsi: f * g.nilai,
+      nilaiTurunan: turunanF * g.nilai + f * g.turunan,
+      nilaiF: f,
+      nilaiG: g.nilai,
+      turunanF,
+      turunanG: g.turunan
+    };
+  }
+
+  if (g.nilai === 0) return null;
+  return {
+    nilaiFungsi: f / g.nilai,
+    nilaiTurunan: (turunanF * g.nilai - f * g.turunan) / (g.nilai * g.nilai),
+    nilaiF: f,
+    nilaiG: g.nilai,
+    turunanF,
+    turunanG: g.turunan
+  };
+}
